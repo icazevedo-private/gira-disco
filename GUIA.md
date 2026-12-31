@@ -44,6 +44,14 @@ Em tablets, a mesa e a linha do tempo aparecem lado a lado a partir de 700 × 54
 
 Arraste pelo disco, pelo QR ou pelo texto “Arraste a carta”. O intervalo em amarelo mostra onde ela vai entrar. Segure junto à borda para rolar. Solte fora da linha para cancelar ou em um intervalo para escolher. Você também pode tocar diretamente em qualquer intervalo. Confira a posição antes de tocar em **Confirmar posição**. Uma aposta em aberto bloqueia a troca de lugar até a retirada da aposta.
 
+## Resumo da partida
+
+Ao atingir a meta, terminar o baralho ou escolher **Placar → Encerrar agora**, confira a classificação por número de cartas. Equipes empatadas compartilham a posição. Toque em uma equipe para abrir a linha do tempo e ver acertos, erros, melhor sequência, pulos, compras, bônus, contestações, roubos e cartas recebidas por decisão da mesa.
+
+A taxa de acertos usa apenas os palpites de posição da equipe da vez. Uma decisão da mesa pode mudar quem recebe a carta sem mudar o resultado do palpite. Só contam as contestações mantidas até a revelação. A duração inclui o tempo entre sair da partida e retomá-la. Partidas iniciadas sem histórico mostram o placar completo e identificam as estatísticas parciais.
+
+Em **Histórico da partida**, filtre as jogadas e toque em uma música para ver a gravação. No modo **Só cartas**, o resumo registra as revelações e os pulos. Quando não há uma partida em andamento, **Última partida** na tela inicial abre o último resultado salvo neste navegador. O próximo encerramento substitui esse resumo.
+
 ## Fichas e decisões da mesa
 
 Na engrenagem, abra **Fichas**. A configuração fica salva e vale para a partida em andamento. Se houver apostas em aberto, resolva ou retire as apostas antes de mudar o controle.

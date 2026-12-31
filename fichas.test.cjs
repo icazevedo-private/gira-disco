@@ -11,7 +11,7 @@ w.localStorage.setItem('gira.chipMode',JSON.stringify('off'));
 const saved={mode:'play',deck:['b3','b4'],card:'b2',lines:[['b0'],['b1']],seed:.42,turn:1,target:10,guess:0};
 w.localStorage.setItem('gira.game',JSON.stringify(saved));
 w.eval(['songs.js','qr.js','app.js'].map(file).join('\n;\n')+
- ';window.test={get,base,current:()=>game,load:g=>{game=g;chosen=null;round()},reset:()=>{game=null;home()}}');
+ ';window.test={get,base,report:matchStats,current:()=>game,load:g=>{game=g;chosen=null;round()},reset:()=>{game=null;home()}}');
 const api=w.test,selector=a=>'[data-go="'+a+'"]',control=a=>(el('dialog[open]')||d).querySelector(selector(a));
 function click(a){const b=control(a);assert(b&&!b.disabled,'cannot click '+a);b.click()}
 function disabled(a){assert(control(a)?.disabled,a+' must be disabled')}
@@ -162,5 +162,49 @@ assert.equal(el('.rank:nth-child(2) .counts span+span').textContent,'1');
 click('challenge');click('withdraw:1');assert.equal(el('.rank:nth-child(2) .counts span+span').textContent,'2');
 click('reveal');click('bonus');assert.equal(el('.rank.current .counts span+span').textContent,'3');
 console.log('Team colors, names, live scores, manual counts, purchases, bets and bonus updates OK');
+
+// The leaderboard is based on final ownership. Accuracy uses guesses, not ownership.
+const recap=()=>api.report();
+const resultFor=i=>recap().rows.find(row=>row.i===i);
+g=fixture({extra:{events:[],startedAt:Date.now()-90000},tokens:[2,2,3]});
+click('slot:0');bet(1,1);click('reveal');
+assert.equal(resultFor(0).attempts,1);assert.equal(resultFor(0).hits,0);
+assert.equal(resultFor(1).steals,1);assert.equal(resultFor(1).bets,1);
+click('bonus');click('bonus');assert.equal(resultFor(0).bonuses,0);
+click('chips');click('buy');click('purchase:2');click('close');
+assert.equal(resultFor(2).buys,1);assert.equal(resultFor(2).attempts,0);
+click('assign');click('give:2');click('assign');click('give:0');
+assert.equal(resultFor(1).steals,0);assert.equal(resultFor(0).assigned,1);
+assert.equal(resultFor(0).hits,0);assert.equal(g.events.length,2);
+click('next');click('skip');assert.equal(resultFor(1).skips,1);
+const snapshot23=JSON.parse(w.localStorage.getItem('gira.game'));
+api.load(snapshot23);click('score');click('end');
+assert.equal(el('.rankName>span').textContent,'Equipe 1');
+assert.equal(el('.recapMetrics>div:last-child b').textContent,'1 min');
+assert.equal(d.querySelectorAll('#recapTracks .recapSong').length,3);
+assert(!el('.recap>p.recapNote'));
+const filter=el('#recapFilter');filter.value='miss';filter.dispatchEvent(new w.Event('change',{bubbles:true}));
+assert.equal(d.querySelectorAll('#recapTracks .recapSong').length,1);
+assert.equal(JSON.parse(w.localStorage.getItem('gira.game')),null);
+click('home');click('lastResult');assert.equal(recap().reveals,1);assert.equal(recap().attempts,1);
+click('again');assert(el('.setup'));click('home');
+g=fixture({lines:[[early],[old]],extra:{events:[]}});click('score');click('end');
+assert.equal(el('.finish h2').textContent,'Empate!');
+assert.deepEqual(Array.from(d.querySelectorAll('.rankName>b'),b=>b.textContent),['1º','1º']);
+assert(!el('#recapTracks'));assert(!el('.eras'));
+g=fixture({lines:[[early,late],[old,newer]],target:3,tokens:[1,3],extra:{events:[]}});
+click('chips');click('buy');click('purchase:1');click('close');
+assert.equal(resultFor(1).buys,1);assert.equal(resultFor(1).cards,3);assert.equal(recap().attempts,0);
+assert.equal(el('.rankName>span').textContent,'Equipe 2');
+g=fixture({lines:[[early]],extra:{events:[],deck:[late,newer]}});click('slot:1');click('reveal');click('next');
+click('slot:2');click('reveal');click('next');click('slot:0');click('reveal');click('next');
+assert.equal(resultFor(0).streak,2);assert.equal(recap().attempts,3);assert.equal(recap().hits,2);
+assert.equal(el('.accuracy').firstChild.textContent,'67%');
+g=fixture();mode('table');click('chips');click('judge');click('assign');click('give:2');click('score');click('end');
+assert.equal(resultFor(2).assigned,1);assert.equal(recap().attempts,0);assert(el('.recap>p.recapNote'));
+api.reset();click('cards');click('skip');click('reveal');click('score');click('end');
+assert(!el('.finalTeam'));assert.equal(recap().reveals,1);assert.equal(recap().skips,1);
+assert.equal(el('#recapTracks .skip').textContent,'Pulou');
+console.log('Final ranking, early exit, ties, transfers, streaks, purchases, bonus undo, history, saved result and cards OK');
 
 w.close();

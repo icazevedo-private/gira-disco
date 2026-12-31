@@ -438,7 +438,7 @@ function home(){
  page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL</div><h1>Que ano<br>é <em>esse?</em></h1><p>'+(qrOnly?qrNote:'Ouça a música e descubra onde ela entra na linha do tempo.')+'</p>'+
  btn('decks',icon('cards')+'<span id="deckLabel">'+deckLabel()+'</span>'+icon('next'),'deckLink','aria-haspopup="dialog"')+'<div class="actions">'+
  btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
- btn('cards',icon('cards')+'Só cartas','outline')+'</div>'+apkDownload+'<div class="secondary">'+(qrOnly?btn('installation','Como tocar neste iPhone','text'):btn('dj',icon('qr')+'Modo DJ','text'))+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
+ btn('cards',icon('cards')+'Só cartas','outline')+'</div>'+apkDownload+'<div class="secondary">'+(qrOnly?btn('installation','Como tocar neste iPhone','text'):btn('dj',icon('qr')+'Modo DJ','text'))+(game?btn('new','Começar nova partida','text'):read('lastResult',null)?btn('lastResult',icon('cards')+'Última partida','text'):'')+'</div></div>'+art+
  '</section><footer><b>'+(base.length+world.length)+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
@@ -703,7 +703,7 @@ function start(mode){
  const deck=shuffle(pool().map(s=>s.id));
  if(deck.length<(mode==='cards'?1:num+target-1))return;
  leaveSetup(true);
- game={mode,deck,target,source,period,teams:roster(teams),turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
+ game={mode,deck,target,source,period,startedAt:Date.now(),events:[],teams:roster(teams),turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
  draw();
 }
 
@@ -850,7 +850,7 @@ function reveal(manual=false){
    }
   }
  }
- g.reveal=true;round();
+ g.reveal=true;recordReveal();round();
  if(owner()>=0)celebrate();
 }
 function chooseOwner(){
@@ -867,14 +867,14 @@ function give(team){
   if(old>=0)game.lines[old].splice(game.lines[old].indexOf(game.card),1);
   if(team>=0)insertCard(team,game.card);
  }
- game.override=true;
+ game.override=true;reviseReveal();
  round();
 }
 function awardBonus(){
  const g=game;
  if(!tracked()||!g.reveal||g.spentBonus||(!g.bonus&&g.tokens[g.turn]>=5))return;
  g.tokens[g.turn]+=g.bonus?-1:1;
- g.bonus=!g.bonus;
+ g.bonus=!g.bonus;reviseReveal();
  save('game',g);
  refreshScores();
  $('#bonus').innerHTML=bonusButton();
@@ -918,6 +918,7 @@ function purchase(team){
   g.tokens[team]-=3;
   if(g.bonus&&team===g.turn)g.spentBonus=true;
  }
+ g.events.push({kind:'buy',turn:team,id});
  insertCard(team,id);
  if(!g.reveal&&team===g.turn)chosen=g.guess=null;
  const victory=won();
@@ -985,6 +986,7 @@ function refreshSkip(){
 }
 function skip(){
  if(!canSkip())return;
+ game.events.push({kind:'skip',turn:game.turn,id:game.card});
  if(tracked())game.tokens[game.turn]--;
  draw();
 }
@@ -1012,6 +1014,10 @@ function round(){
  const g=game,s=get(g.card),cards=g.mode==='cards',line=g.lines[g.turn];
  if(g.seed==null)g.seed=roll();
  g.bets??=[];g.tokens??=g.lines.map(()=>2);g.teams??=roster();
+ if(!g.events){
+  g.events=[];g.partial=true;
+  if(g.reveal)recordReveal();
+ }
  if(g.guess===undefined)g.guess=chosen??null;
  chosen=g.guess;
  save('game',g);
@@ -1081,11 +1087,138 @@ function score(){
   '<label>Próxima vez<select id="nextTeam">'+game.lines.map((line,i)=>'<option value="'+i+'" '+(nextTurn()===i?'selected':'')+'>'+name(i)+'</option>').join('')+'</select></label>':'';
  dialog('Placar',rows+(!tracked()&&usesChips()?btn('tally',icon('coin')+' Ajustar fichas','text full'):'')+turnPicker+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
 }
-function finish(){
- game.done=true;save('game',null);
- const high=Math.max(...game.lines.map(l=>l.length));
- const best=game.lines.map((l,i)=>l.length===high?name(i):'').filter(Boolean);
- page('finish','<section>'+art+'<h2>'+(!best.length?'Fim do baralho':best.length>1?'Empate!':best.length===1&&game.lines.length===1&&high<game.target?'Fim de partida':best[0]+' venceu!')+'</h2><p>'+game.lines.map((l,i)=>teamDot(i)+name(i)+' • '+l.length).join(' &nbsp; / &nbsp; ')+'</p>'+btn('again','Jogar de novo','primary')+' '+btn('home','Início','outline')+'</section>');celebrate();
+// A revealed card stays editable until the next draw, even if a team buys another card.
+function recordReveal(){
+ const g=game;
+ g.events.push({id:g.card,turn:g.turn,kind:g.mode==='cards'?'shown':g.manual?'manual':g.hit?'hit':'miss',
+  bets:g.bets.map(b=>b.team),recipient:owner(),override:!!g.override,bonus:!!g.bonus});
+}
+function reviseReveal(){
+ const e=game.events.find(item=>item.id===game.card);
+ if(e){e.recipient=owner();e.override=game.override;e.bonus=game.bonus}
+}
+const isGuess=e=>e.kind==='hit'||e.kind==='miss';
+const isSteal=e=>e.kind==='miss'&&!e.override&&e.recipient>=0&&e.bets.includes(e.recipient);
+const recapSong=id=>get(id)||game.archived?.[id];
+const rate=(n,total)=>total?Math.round(n*100/total)+'%':'—';
+function matchStats(){
+ const rows=game.lines.map((line,i)=>({i,cards:line.length,hits:0,attempts:0,run:0,streak:0,bets:0,steals:0,buys:0,skips:0,bonuses:0,assigned:0}));
+ const eras=new Map();
+ let hits=0,attempts=0,skips=0,buys=0,reveals=0;
+ for(const e of game.events){
+  const row=rows[e.turn];
+  if(e.kind==='skip'){skips++;if(row)row.skips++;continue}
+  if(e.kind==='buy'){buys++;row.buys++;continue}
+  reveals++;
+  const song=recapSong(e.id);
+  const decade=song&&Math.floor(song.year/10)*10;
+  const era=eras.get(decade)||{count:0,hits:0,attempts:0};
+  if(decade)eras.set(decade,era);
+  era.count++;
+  if(!row)continue;
+  if(isGuess(e)){
+   attempts++;row.attempts++;era.attempts++;
+   if(e.kind==='hit'){
+    hits++;era.hits++;row.hits++;row.run++;
+    row.streak=Math.max(row.streak,row.run);
+   }else row.run=0;
+  }
+  for(const team of e.bets)rows[team].bets++;
+  if(isSteal(e))rows[e.recipient].steals++;
+  if(e.override&&e.recipient>=0)rows[e.recipient].assigned++;
+  if(e.bonus)row.bonuses++;
+ }
+ rows.sort((a,b)=>b.cards-a.cards);
+ const leaders=rows.filter(r=>r.cards===rows[0].cards);
+ return {rows,leaders,eras,hits,attempts,skips,buys,reveals};
+}
+function elapsedLabel(){
+ if(!game.startedAt)return '';
+ const s=Math.max(0,Math.floor((game.finishedAt-game.startedAt)/1000));
+ return s<60?s+' s':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+Math.floor(s/60)%60+' min';
+}
+function recapMetrics(items){
+ return items.map(([n,label])=>'<div><b>'+n+'</b><span>'+label+'</span></div>').join('');
+}
+function recapTrack(id,caption=''){
+ const song=recapSong(id);
+ if(!song)return '';
+ const info='<strong>'+h(song.year)+'</strong><span><b>'+h(song.title)+'</b><small>'+h(song.artist)+'</small></span>'+caption;
+ return get(id)?btn('detail:'+h(id),info+icon('next'),'recapSong'):'<div class="recapSong">'+info+'</div>';
+}
+function finalStandings(rows){
+ const teams=rows.length>1;
+ return '<section class="recapBox results"><div class="recapTitle"><h3>Placar final</h3><small>Meta · '+game.target+' cartas</small></div>'+
+ '<div class="rankGrid rankHead"><span>'+(teams?'Equipe':'Jogador')+'</span><span>Cartas</span><span>Fichas</span><span>Acertos</span></div>'+
+ rows.map(r=>{
+  const i=r.i,rank=rows.findIndex(x=>x.cards===r.cards)+1;
+  const metrics=[[r.hits,'Acertos'],[r.attempts-r.hits,'Erros'],[r.streak,'Melhor sequência'],[r.skips,'Pulos'],[r.buys,'Compras'],[r.bonuses,'Bônus registrados']];
+  if(teams)metrics.push([r.bets,'Contestações'],[r.steals,'Roubos'],[r.assigned,'Recebidas da mesa']);
+  return '<details class="finalTeam" style="--team:'+teamColor(i)+'"><summary class="rankGrid">'+
+   '<span class="rankName"><b>'+(teams?rank+'º':'')+'</b><span>'+name(i)+'<i><i style="width:'+Math.min(100,r.cards*100/game.target)+'%"></i></i></span></span>'+
+   '<b>'+r.cards+'</b><b>'+game.tokens[i]+'</b><span class="accuracy">'+rate(r.hits,r.attempts)+'<small>'+(r.attempts?r.hits+' de '+r.attempts:'')+'</small></span>'+icon('next')+'</summary>'+
+   '<div class="teamBreakdown">'+recapMetrics(metrics)+'</div><h4>Linha do tempo</h4>'+
+   game.lines[i].map(id=>recapTrack(id)).join('')+'</details>';
+ }).join('')+'<small class="recapNote">Toque '+(teams?'na equipe':'no placar')+' para ver os detalhes. A taxa de acertos considera só os palpites de posição.</small></section>';
+}
+function recapDecades(report){
+ const guesses=report.attempts>0;
+ const list=[...report.eras].sort((a,b)=>a[0]-b[0]).filter(([,v])=>!guesses||v.attempts);
+ if(!list.length)return '';
+ const max=Math.max(...list.map(([,v])=>guesses?v.attempts:v.count));
+ return '<section class="recapBox eras"><div class="recapTitle"><h3>'+(guesses?'Acertos':'Músicas')+' por década</h3></div>'+
+ (guesses?'<div class="eraKey"><span>Acertos</span><span>Erros</span></div>':'')+
+ list.map(([decade,v])=>{
+  const n=guesses?v.attempts:v.count;
+  return '<div class="eraRow"><b>'+decade+'</b><div class="eraTrack"><i style="width:'+100*n/max+'%"><i style="width:'+(guesses?100*v.hits/n:100)+'%"></i></i></div><span>'+(guesses?v.hits+' de ':'')+n+'</span></div>';
+ }).join('')+'</section>';
+}
+function recapHistory(filter='all'){
+ const events=game.events.filter(e=>filter==='all'||e.kind===filter||(filter==='steal'&&isSteal(e)));
+ const labels={skip:'Pulou',buy:'Comprou',shown:'Revelada',manual:'Decisão da mesa',hit:'Acertou',miss:'Errou'};
+ $('#recapTracks').innerHTML=events.map(e=>{
+  let caption=(game.lines.length?name(e.turn)+' · ':'')+labels[e.kind];
+  if(e.override)caption+=e.recipient<0?' · Descartada':' · Carta para '+name(e.recipient);
+  else if(isSteal(e))caption+=' · '+name(e.recipient)+' levou a carta';
+  if(e.bets?.length)caption+=' · '+e.bets.length+(e.bets.length===1?' contestação':' contestações');
+  if(e.bonus)caption+=' · Bônus +1';
+  return recapTrack(e.id,'<span class="eventLabel '+e.kind+'">'+caption+'</span>');
+ }).join('');
+}
+function showOverview(){
+ const g=game,r=matchStats(),{rows,leaders}=r;
+ const solo=rows.length===1,cards=!rows.length,tie=leaders.length>1;
+ const namedWinner=!solo&&!cards&&!tie&&g.teams[leaders[0].i].label.trim();
+ const title=cards?(g.endedEarly?'Fim da sessão':'Fim do baralho'):tie?'Empate!':solo?(won()?'Você venceu!':'Fim de partida'):name(leaders[0].i)+(namedWinner?'':' venceu!');
+ const accent=leaders.length===1?teamColor(leaders[0].i):'#ffdb69';
+ const subtitle=cards?'Só cartas':won()?'Meta atingida':g.endedEarly?'Encerrada pela mesa':'Fim do baralho';
+ const facts=[[r.reveals,'Reveladas'],...(cards?[]:[[rate(r.hits,r.attempts),'Acertos']]),[r.skips,'Puladas']];
+ if(g.startedAt)facts.push([elapsedLabel(),'Duração']);
+ const kinds=[['all','Todas'],['hit','Acertos'],['miss','Erros'],['steal','Roubos'],['manual','Mesa'],['buy','Compras'],['skip','Pulos'],['shown','Reveladas']];
+ const filters=kinds.filter(([key])=>key==='all'||g.events.some(e=>e.kind===key||(key==='steal'&&isSteal(e))));
+ page('finish','<div class="recap" style="--winner:'+accent+'">'+
+  '<section class="resultHero"><div><div class="tag"><i></i>Resumo da partida</div><h2>'+title+'</h2><p>'+
+  (namedWinner?'1º lugar · '+leaders[0].cards+(leaders[0].cards===1?' carta':' cartas')+' · ':'')+subtitle+
+  (tie?' · '+leaders.map(t=>name(t.i)).join(' e '):'')+'</p></div>'+art+'</section>'+
+  (g.partial?'<p class="recapNote">Esta partida começou antes da atualização. O placar é completo. As estatísticas e o histórico incluem apenas as jogadas registradas a partir da atualização.</p>':'')+
+  '<div class="recapMetrics">'+recapMetrics(facts)+'</div>'+
+  '<div class="recapGrid '+(cards?'cardsOnly':'')+'">'+(cards?'':finalStandings(rows))+recapDecades(r)+'</div>'+
+  '<div class="replayActions">'+btn('again',icon('play')+' Jogar de novo','primary')+btn('home','Início','outline')+'</div>'+
+  (g.events.length?'<section class="recapBox trackLog"><div class="recapTitle"><h3>Histórico da partida</h3>'+
+   (filters.length>2?'<select id="recapFilter" aria-label="Filtrar histórico">'+filters.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select>':'')+
+   '</div><div id="recapTracks"></div></section>':'')+'</div>');
+ if(g.events.length)recapHistory();
+}
+function finish(early=false){
+ if(game.done)return;
+ game.done=true;game.endedEarly=early;game.finishedAt=Date.now();
+ // Keep personal song titles in the result even if their cards are later deleted.
+ const ids=new Set([...game.lines.flat(),...game.events.map(e=>e.id)]);
+ const archived=Object.fromEntries(custom.filter(s=>ids.has(s.id)).map(({id,title,artist,year})=>[id,{title,artist,year}]));
+ const {lines,teams,tokens,target,events,mode,startedAt,finishedAt,partial,endedEarly}=game;
+ save('lastResult',{lines,teams,tokens,target,events,mode,startedAt,finishedAt,partial,endedEarly,archived,done:true});
+ save('game',null);
+ showOverview();celebrate();
 }
 function celebrate(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1240,6 +1373,7 @@ function bulk(input){
 }
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.id==='recapFilter'&&screen==='finish')recapHistory(el.value);
  if(el.id==='nextTeam'&&chipMode==='table'&&game?.lines[+el.value]){
   game.nextTeam=+el.value;save('game',game);
  }
@@ -1334,7 +1468,12 @@ document.addEventListener('click',async e=>{
  case 'tally':tally();break;
  case 'minus':case 'plus':adjustTokens(+arg,action==='plus'?1:-1,el);break;
  case 'score':score();break;
- case 'end':finish();break;
+ case 'end':finish(true);break;
+ case 'lastResult':{
+  const last=read('lastResult',null);
+  if(!game&&last?.done){game=last;showOverview()}
+  break;
+ }
  case 'slot':selectSlot(+arg);break;
  case 'skip':skip();break;
  case 'chips':chipMenu();break;
