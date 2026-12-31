@@ -8,47 +8,54 @@ async function test(){
  w.isSecureContext=true;hide(false);
  node('holder').getBoundingClientRect=()=>({height:200,bottom:300,top:100});
  w.HTMLElement.prototype.scrollIntoView=()=>{};
- let asks=0,granted=true,automatic=0,players=[],now=0,destroyed=0,paused=0,blocked=false;
+ let asks=0,granted=true,players=[],now=0,destroyed=0,blocked=false;
+ const neutral='jNQXAC9IVRw',calls=[],flip=async()=>{tilt(0);tilt(177);await wait(410)};
  w.DeviceOrientationEvent={requestPermission:async()=>{asks++;return granted?'granted':'denied'}};
  w.YT={Player:class{
   constructor(el,options){
-   players.push(this);this.events=options.events;
+   players.push(this);this.events=options.events;this.id=options.videoId;
    assert(!node('holder').hidden);assert(node('art').hidden);
-   assert.equal(options.playerVars.playsinline,1);assert.equal(options.playerVars.autoplay,0);
-   now=options.playerVars.start;assert(now>=30&&now<=1410);
+   assert.equal(options.playerVars.playsinline,1);assert.equal(options.playerVars.autoplay,1);
+   assert.equal(this.id,neutral);now=0;
    Promise.resolve().then(()=>this.events.onReady({target:this}));
   }
   getCurrentTime(){return now}
-  seekTo(t){now=t}
-  playVideo(){automatic++;if(blocked)this.events.onAutoplayBlocked();else this.events.onStateChange({data:1})}
-  pauseVideo(){paused++;this.events.onStateChange({data:2})}
+  getVideoUrl(){return 'https://www.youtube.com/watch?v='+this.id}
+  loadVideoById(opts){
+   assert.notEqual(opts.videoId,neutral);assert.equal(opts.endSeconds-opts.startSeconds,15);
+   assert(opts.startSeconds>=30&&opts.endSeconds<=1425);
+   calls.push(opts);this.id=opts.videoId;now=opts.startSeconds;
+   if(blocked)this.events.onAutoplayBlocked();else this.events.onStateChange({data:1});
+  }
+  cueVideoById(opts){assert.equal(opts.videoId,neutral);this.id=neutral;now=0;this.events.onStateChange({data:5})}
+  pauseVideo(){this.events.onStateChange({data:2})}
   destroy(){destroyed++}
  }};
  w.eval(fs.readFileSync(__dirname+'/teste.js','utf8'));
  click('go');await wait(5);assert.equal(asks,1);assert.equal(players.length,1);
  const first=players[0].events;
- tilt(0);tilt(179);await wait(410);assert.equal(automatic,0);
- first.onStateChange({data:1});now+=.3;await wait(355);
- assert.equal(paused,1);assert.match(node('heading').textContent,/Som liberado/);
- tilt(179);await wait(400);assert.equal(automatic,0);
- tilt(15);tilt(174);tilt(60);await wait(400);assert.equal(automatic,0);
+ first.onAutoplayBlocked();assert.match(node('heading').textContent,/Toque/);
+ await flip();assert.equal(calls.length,0);
+ first.onStateChange({data:1});await wait(355);
+ assert.match(node('heading').textContent,/Vire/);assert(node('go').hidden);
+ tilt(179);await wait(410);assert.equal(calls.length,0);
+ tilt(15);tilt(174);tilt(60);await wait(410);assert.equal(calls.length,0);
  tilt(174);tilt(180);await wait(410);
- assert.equal(automatic,1);const s=now;now+=10;await wait(100);
+ assert.equal(calls.length,1);const s=now;now+=10;await wait(105);
  assert.equal(d.querySelector('progress').value,10);
- first.onStateChange({data:3});tilt(1);tilt(170);await wait(410);
- assert.equal(players.length,1);assert.equal(destroyed,0);assert.equal(paused,1);
- now=s+15;await wait(120);
- assert.equal(paused,2);assert(!node('holder').hidden);assert.equal(destroyed,0);assert.match(node('guide').textContent,/Ao virar/);
- tilt(175);await wait(400);assert.equal(automatic,1);
- tilt(0);tilt(178);await wait(410);assert.equal(asks,1);assert.equal(players.length,1);assert.equal(automatic,2);assert.notEqual(now,s);
- now+=15;await wait(130);assert.equal(paused,3);
- blocked=true;tilt(0);tilt(180);await wait(410);assert.match(node('guide').textContent,/play do YouTube/);
- first.onStateChange({data:1});now+=15;await wait(130);assert.match(node('guide').textContent,/Com toque/);
- hide(true);assert.equal(destroyed,1);first.onStateChange({data:1});assert(node('holder').hidden);
- hide(false);granted=false;click('go');await wait(4);assert.match(node('heading').textContent,/bloqueado/);
+ first.onStateChange({data:3});tilt(170);assert.equal(destroyed,0);
+ now=s+15;await wait(440);assert.equal(players[0].id,neutral);
+ assert.equal(destroyed,0);assert.match(node('heading').textContent,/Fim/);assert(node('range').hidden);
+ await flip();assert.equal(asks,1);assert.equal(players.length,1);assert.equal(calls.length,2);assert.notEqual(now,s);
+ first.onStateChange({data:0});await wait(350);assert.equal(players[0].id,neutral);
+ blocked=true;await flip();await wait(350);assert.match(node('heading').textContent,/bloqueou/);
+ assert.equal(players[0].id,neutral);blocked=false;
+ await flip();tilt(111);assert.equal(destroyed,1);assert(node('holder').hidden);assert.match(node('heading').textContent,/interrompido/);
+ first.onStateChange({data:1});assert(node('holder').hidden);
+ granted=false;click('go');await wait(4);assert.match(node('heading').textContent,/bloqueado/);
  click('alt');await wait(4);players[1].events.onError({data:150});assert.match(node('guide').textContent,/150/);
- click('alt');await wait(4);players[2].events.onStateChange({data:1});now+=15;await wait(120);assert.match(node('heading').textContent,/Fim do trecho/);click('alt');assert.equal(destroyed,3);
- assert(!d.querySelector('a[href^="shortcuts"]'));w.close();
- console.log('Safari embed: direct first play, automatic pause, gesture resume, same player across 3 clips, manual fallback, 15 s cutoff and cleanup OK');
+ click('alt');await wait(4);players[2].events.onStateChange({data:1});now+=15;await wait(120);assert.match(node('heading').textContent,/Fim do teste/);assert.equal(destroyed,3);
+ assert.equal(calls.length,4);assert(!d.querySelector('a[href^="shortcuts"]'));w.close();
+ console.log('Neutral autoplay, blocked fallback, no exposed preview, 15 seconds, repeated rounds, premature lift, permission denial and neutral-only manual OK');
 }
 test().catch(e=>{console.error(e);process.exit(1)});
