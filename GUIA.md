@@ -16,13 +16,11 @@ Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir 
 
 ## Pausa em apps externos
 
-No iPhone que vai tocar a música, [baixe o arquivo assinado](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2010s.shortcut). Abra em Arquivos → Downloads e adicione **Gira Disco 10s** sem renomear. O arquivo foi assinado via Shortcuty. Ele contém apenas duas ações. Primeiro, inicia um timer de 10 segundos. Depois, abre a URL recebida do jogo.
+1. No iPhone que vai tocar a música, [baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2010s.shortcut?v=6). Com dois celulares, configure só o do DJ.
+2. Abra o arquivo em **Arquivos → Downloads** e adicione **Gira Disco 10s** sem renomear.
+3. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=6#atalho) no mesmo navegador que vai usar para jogar e toque em **Já instalei • Ativar**.
 
-1. Em **Relógio → Timers → Ao Terminar**, selecione **Parar Reprodução**. Inicie um timer curto com essa opção uma vez.
-2. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=5#atalho) no mesmo navegador que vai usar para jogar. Toque em **Instalei e configurei • Ativar**.
-3. Confira a primeira carta. A contagem começa antes da abertura da faixa, então o tempo de carregamento e as permissões reduzem o trecho. Se soar um alarme, confira a configuração do timer. Após a partida, volte a selecionar um som para os próximos timers.
-
-O atalho é essencial para o jogo acionar o timer no iPhone. Ele depende de o Relógio manter a opção escolhida. O navegador não consegue confirmar se a música parou. Com dois celulares, configure apenas o do DJ. Os QR codes continuam contendo os links das faixas. Use o leitor do modo DJ para acionar o atalho.
+O atalho assinado via Shortcuty abre a URL recebida, aguarda 10 segundos e envia **Pausar** à mídia ativa do aparelho. Anúncios, permissões e carregamento podem reduzir a duração ouvida. O navegador não confirma a pausa. Os QR codes contêm links das faixas. Use o leitor do modo DJ para acionar o atalho.
 
 No Android e em outros aparelhos, a pausa em apps externos é manual. Para um trecho de até 10 s controlado pelo jogo, use o baralho **Meus áudios**.
 
@@ -44,7 +42,7 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ
 
-No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=5#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=6#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
 
 O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
 

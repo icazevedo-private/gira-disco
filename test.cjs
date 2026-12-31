@@ -95,7 +95,9 @@ async function checkSetup(){
  const a=find('a.install');assert.equal(a.download,'Gira Disco 10s.shortcut');
  assert(fs.readFileSync(a.download).subarray(0,4).equals(Buffer.from('AEA1')));
  assert.equal(decodeURIComponent(new URL(a.href).pathname.split('/').pop()),a.download);
- assert.match(d.querySelector('dialog').textContent,/Parar Reprodução/);
+ assert.match(d.querySelector('dialog').textContent,/aguarda 10 segundos e pausa a mídia ativa/);
+ assert.doesNotMatch(d.querySelector('dialog').textContent,/Relógio|Parar Reprodução|timer/i);
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(a.download)).digest('hex'),'47d361e3b6b0bc785e56ebdad373caa78dd01aeededc6f1973b6eea1e4889d51');
  click('close');click('new');click('target:5');click('shortcut:setup');click('close');
  assert.equal(find('[data-go="target:5"]').getAttribute('aria-pressed'),'true');
  click('shortcut:setup');click('toggleShort');assert(find('dialog .timing.enabled'));
@@ -107,11 +109,11 @@ async function checkSetup(){
  Object.defineProperty(aw.navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 15) Chrome Mobile'});
  aw.indexedDB=indexedDB;aw.scrollTo=()=>{};aw.HTMLDialogElement.prototype.showModal=function(){this.open=true};
  aw.HTMLDialogElement.prototype.close=function(){this.open=false};aw.localStorage.setItem('gira.clockShortcut','true');
- aw.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.androidOn=timerOn()');
+ aw.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.androidOn=shortcutOn()');
  assert.equal(aw.androidOn,false);assert.match(aw.document.querySelector('.timing').textContent,/manual no Android/);
  aw.document.querySelector('[data-go="cards"]').click();aw.document.querySelector('[data-go="start"]').click();
  assert.match(aw.document.querySelector('.media a').href,/^https:/);await wait(30);aw.close();
- console.log('iOS and Android setup, persisted configuration, shortcut download, timer links and raw QR links OK')
+ console.log('iOS and Android setup, persisted configuration, shortcut download, media pause links and raw QR links OK')
 }
 async function autoChecks(){
  const d=w.document,el=s=>d.querySelector(s),opened=[];

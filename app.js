@@ -65,32 +65,31 @@ function jump(url,label,cls='primary full'){
 }
 const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const android=/Android/i.test(navigator.userAgent);
-const timerOn=()=>appleMobile&&read('clockShortcut',false)===true;
-const playLink=url=>timerOn()?shortcutUrl(url):url;
+const shortcutOn=()=>appleMobile&&read('clockShortcut',false)===true;
+const playLink=url=>shortcutOn()?shortcutUrl(url):url;
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
 function timingCard(inSetup=false){
  if(inSetup&&source==='local')return '<small class="localNote">O jogo corta os áudios locais em 10 s. Não precisa de atalho.</small>';
- const title=timerOn()?'Atalho do iPhone ativado':android?'Pausa manual no Android':'Configure a pausa no iPhone';
- const detail=timerOn()?'Confira “Parar Reprodução” no Relógio.':android?'Com um player externo, o DJ pausa a música.':'Atalho essencial para a pausa automática em apps de música.';
- return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">10 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(timerOn()?' enabled':''));
+ const title=shortcutOn()?'Atalho do iPhone ativado':android?'Pausa manual no Android':'Configure a pausa no iPhone';
+ const detail=shortcutOn()?'O atalho pausa a mídia ativa após 10 s.':android?'Com um player externo, o DJ pausa a música.':'Atalho essencial para a pausa automática em apps de música.';
+ return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">10 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
 }
 let returnToSetup=false;
 function shortcutHelp(setup=false){
  returnToSetup=setup;
- const on=timerOn();
+ const on=shortcutOn();
  const iphone='<p>O atalho <b>Gira Disco 10s</b> é essencial para a pausa automática no iPhone que toca a música. Com dois celulares, configure só o do DJ.</p>'+
- '<a class="btn full install" href="Gira%20Disco%2010s.shortcut" download="Gira Disco 10s.shortcut">'+icon('download')+'Baixar atalho para iPhone</a>'+
+ '<a class="btn full install" href="Gira%20Disco%2010s.shortcut?v=6" download="Gira Disco 10s.shortcut">'+icon('download')+'Baixar atalho para iPhone</a>'+
  '<ol class="steps"><li>Abra o arquivo em <b>Arquivos → Downloads</b>. Toque em <b>Adicionar Atalho</b> e mantenha o nome <b>Gira Disco 10s</b>.</li>'+
- '<li>Em <b>Relógio → Timers</b>, escolha <b>Ao Terminar → Parar Reprodução</b>. Inicie um timer curto com essa opção uma vez.</li>'+
- '<li>Volte ao jogo neste navegador e ative o atalho. Autorize a abertura do player se o iPhone pedir.</li></ol>'+
- '<small class="caution">A contagem começa antes de o player abrir. Confira se a primeira faixa para. Se tocar um alarme, revise o timer. Depois de jogar, restaure o som dos próximos timers.</small>'+
- (appleMobile?btn('toggleShort',on?'Desativar atalho':'Instalei e configurei • Ativar',on?'outline full':'primary full'):'<p>Abra esta página no iPhone para ativar o atalho.</p>');
+ '<li>Volte aqui e ative o atalho. Se o iPhone pedir, permita a abertura do player.</li></ol>'+
+ '<small class="caution">O atalho abre a faixa, aguarda 10 segundos e pausa a mídia ativa. O carregamento pode reduzir o tempo ouvido.</small>'+
+ (appleMobile?btn('toggleShort',on?'Desativar atalho':'Já instalei • Ativar',on?'outline full':'primary full'):'<p>Abra esta página no iPhone para ativar o atalho.</p>');
  const manual='<p>Ao abrir o YouTube Music ou outro app, o DJ precisa pausar a música. Com dois celulares, toque em <b>Marcar 10 s</b> na tela do QR quando o som começar. O aviso indica quando pausar.</p><p>Para o jogo parar sozinho, vincule seus arquivos em <b>Acervo → Vincular áudios</b> e escolha o baralho <b>Meus áudios</b>.</p>';
  dialog(android?'Pausa no Android':'Pausa de 10 segundos',(android?manual+'<details><summary>Se o DJ usar iPhone</summary>'+iphone+'</details>':iphone+'<details><summary>Android ou pausa manual</summary>'+manual+'</details>')+
  btn('close',setup?'Voltar à partida':'Voltar','text full'));
 }
 function setShortcut(){
- if(!appleMobile||!save('clockShortcut',!timerOn()))return;
+ if(!appleMobile||!save('clockShortcut',!shortcutOn()))return;
  if(returnToSetup){returnToSetup=false;home();options();return}
  if(screen==='dj'){const card=djCard;djHome();if(card)djResult(card)}
  else if(screen==='round')round();
@@ -146,7 +145,7 @@ function pixels(image,w,h,centered){
 function djResult(card,auto=false){
  stopCamera();djCard=card;
  const pref=$('#djService').value,match=card.links.find(([name])=>name===pref);
- const [service,url]=match||card.links[0],short=timerOn()&&card.known;
+ const [service,url]=match||card.links[0],short=shortcutOn()&&card.known;
  const href=short?shortcutUrl(url):url;
  $('#djStage').innerHTML='<div class="viewfinder success">'+icon('check')+'<b>'+(card.known?'Carta reconhecida':'Link fora do baralho')+'</b></div>';
  $('#scanStatus').textContent=!card.known?'Confira o link antes de abrir. '+url:!match?'Sem link para '+pref+'. Você pode usar '+service+'.':'Se o app não abrir, toque no botão abaixo.';
@@ -294,8 +293,8 @@ document.addEventListener('click',e=>{
 function controls(s){
  const local=files.has(s.id),[name,url]=preferredLink(s);
  const go=local?btn('play',icon('play')+' Ouvir agora','primary full'):
-  jump(playLink(url),name+(timerOn()?' • 10 s':''));
- const guide=local?'Trecho de até 10 s do seu arquivo.':timerOn()?'O timer começa antes de o player abrir.':'Só o DJ deve olhar a tela do player.';
+  jump(playLink(url),name+(shortcutOn()?' • 10 s':''));
+ const guide=local?'Trecho de até 10 s do seu arquivo.':shortcutOn()?'O atalho aguarda 10 s antes de pausar.':'Só o DJ deve olhar a tela do player.';
  return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guide+'</p>'+
  '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+btn('open',icon('out')+' Opções','small')+'</div>';
 }
@@ -319,7 +318,7 @@ function home(){
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone que toca a música, instale o atalho e configure o timer antes da partida. No Android, pause manualmente ao usar um app de música. Para ouvir 10 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone que toca a música, instale e ative o atalho antes da partida. No Android, pause manualmente ao usar um app de música. Para ouvir 10 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
 function setup(m){
@@ -416,7 +415,7 @@ function openMedia(qr=false,index=0){
  const links=urls(get(game.card),game.seed),[label,url]=links[index];
  dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Passe o celular ao DJ e volte ao jogo depois de iniciar a faixa.</p>')+
  (qr&&links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
- '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>timerOn()?jump(playLink(u),name+' • 10 s','small'):link(name,u)).join(''))+'</div>'+
+ '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • 10 s','small'):link(name,u)).join(''))+'</div>'+
  (!qr?flipOptions(files.has(game.card))+
  btn('flip',icon('flip')+' Usar contagem de 3 s','outline full')+
  (files.has(game.card)?'':timingCard()):'')+
