@@ -35,7 +35,7 @@ javac -source 8 -target 8 -encoding UTF-8 -d "$tmp/tests" Clip.java ClipTest.jav
 const fs=require('fs'),vm=require('vm'),app=fs.readFileSync('app.js','utf8');
 const catalog=app.slice(app.indexOf('const catalog='),app.indexOf('let custom='));
 const links=app.slice(app.indexOf('const CLIP='),app.indexOf('const nativeDJ='));
-vm.runInNewContext(fs.readFileSync('songs.js','utf8')+'\n'+catalog+links+'\nfor(const s of catalog)for(const [,url] of urls(s,.43))console.log(url)',{console});
+vm.runInNewContext(fs.readFileSync('songs.js','utf8')+'\n'+catalog+links+'\nfor(const s of catalog){if(startPoint(s.seconds,1)+60>s.seconds)throw Error(s.title);for(const [,url] of urls(s,.43))console.log(url)}',{console});
 JS
 ) | java -ea -cp "$tmp/tests" net.giradisco.dj.ClipTest
 javac -source 8 -target 8 -encoding UTF-8 -bootclasspath "$tools/core-lambda-stubs.jar:$jar" -d "$tmp/classes" Clip.java DJ.java Pause.java

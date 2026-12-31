@@ -53,7 +53,10 @@ const CLIP=15, SHORTCUT_SECONDS=30;
 function startWindow(seconds,duration=SHORTCUT_SECONDS){
  const limit=Number.isFinite(seconds)&&seconds>duration?Math.floor(seconds-duration):0;
  const margin=Math.min(15,Math.floor(limit/4));
- return {first:margin,last:limit-margin};
+ // On external players leave a second 30 s in reserve, even if the player switches editions.
+ const tail=duration===SHORTCUT_SECONDS?Math.min(SHORTCUT_SECONDS,limit):margin;
+ const last=limit-tail;
+ return {first:Math.min(margin,last),last};
 }
 function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
  if(!Number.isFinite(seed)||seed<=0)return 0;
