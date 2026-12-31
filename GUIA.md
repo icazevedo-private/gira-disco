@@ -34,6 +34,10 @@ Cada combinação de baralho e filtro de década guarda seu ajuste. A cada nova 
 
 Em tablets, a mesa e a linha do tempo aparecem lado a lado a partir de 700 × 540 pixels de área útil. Role a coluna da linha do tempo para ver os intervalos. A confirmação fica fora da área de rolagem.
 
+### Encaixar a carta
+
+Arraste pelo disco, pelo QR ou pelo texto “Arraste a carta”. O intervalo em amarelo mostra onde ela vai entrar. Segure junto à borda para rolar. Solte fora da linha para cancelar ou em um intervalo para escolher. Você também pode tocar diretamente em qualquer intervalo. Confira a posição antes de tocar em **Confirmar posição**. Uma aposta em aberto bloqueia a troca de lugar até a retirada da aposta.
+
 ## Fichas e decisões da mesa
 
 Na engrenagem, abra **Fichas**. A configuração fica salva e vale para a partida em andamento. Se houver apostas em aberto, resolva ou retire as apostas antes de mudar o controle.

@@ -28,6 +28,7 @@ let timer;
 const statusBox=$('#toast');
 function notice(msg){clearTimeout(timer);const toast=$('#toast');if(!toast)(modal.open?modal:document.body).append(statusBox);else if(modal.open!==modal.contains(toast))(modal.open?modal:document.body).append(toast);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',4500)}
 function dialog(title,content){
+ finishDrag();
  cancelHold();
  if(modal.contains(statusBox))document.body.append(statusBox);
  modal.innerHTML='<div class="row"><h2 id="dialogTitle">'+title+'</h2>'+btn('close',icon('close'),'circle','aria-label="Fechar"')+'</div>'+content;
@@ -342,7 +343,7 @@ function watchFlip(valid,ready,unavailable,play){
  detachFlip();
  const w=watch={raised:false,hold:null};
  const permission=requestMotion();
- const canPlay=()=>watch===w&&valid()&&!modal.open&&!document.hidden;
+ const canPlay=()=>!drag&&watch===w&&valid()&&!modal.open&&!document.hidden;
  permission.then(allowed=>{
   if(watch!==w)return;
   if(!allowed){detachFlip();unavailable();return}
@@ -384,9 +385,10 @@ function qrImage(url){
  return code.createSvgTag({cellSize:6,margin:24,scalable:true});
 }
 function controls(s){
- if(tableDJ())return '<div class="tag"><i></i> QR DO DJ</div><div class="qrbox">'+qrImage(urls(s,game.seed)[0][1])+'</div><p>Leia com o segundo celular.</p>';
+ const grip=game.mode==='play'?'<div class="dragHint">Arraste a carta</div>':'';
+ if(tableDJ())return (grip||'<div class="tag"><i></i> QR DO DJ</div>')+'<div class="qrbox">'+qrImage(urls(s,game.seed)[0][1])+'</div><p>Leia com o segundo celular.</p>';
  const go=localCard()?btn('play',icon('play')+' Ouvir agora','primary full'):playerButton(s);
- return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guideText()+'</p>'+
+ return grip+'<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guideText()+'</p>'+
  '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+'</div>';
 }
 const link=(label,url)=>'<a class="btn small" target="_blank" rel="noopener noreferrer" href="'+h(url)+'">'+label+icon('out')+'</a>';
@@ -405,6 +407,7 @@ function header(){
  btn('settings',icon('gear'),'plain gear','aria-label="Configurações" title="Configurações" aria-haspopup="dialog"')+'</nav>';
 }
 function page(name,html){
+ finishDrag();
  if(shortcutOn()&&read('return',null))save('return',null);
  stopCamera();stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
  window.scrollTo(0,0);
@@ -419,7 +422,7 @@ function home(){
 }
 function help(){
  const qrHelp='<p>'+qrNote+' Para reproduzir aqui, adicione o Gira Disco à Tela de Início e configure o atalho de 30 s.</p>';
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3>'+(qrOnly?qrHelp:'<p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p>')+'<h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><h3>4. Use as fichas</h3><p>Em <b>Configurações → Fichas</b>, escolha quem controla os saldos. Na mesa, use as fichas físicas. No app, cada equipe começa com 2 e pode ter até 5.</p><p>Gaste 1 ficha para pular. Depois de escolher uma posição e antes de revelar, outra equipe pode apostar 1 ficha em um intervalo livre. Se a equipe da vez errar, a primeira aposta válida leva a carta. Acertar música e artista vale 1 ficha na própria vez, mesmo errando o ano.</p><p>Em <b>Fichas</b>, qualquer equipe pode comprar uma carta extra por 3 fichas. Para decidir tudo na mesa, escolha <b>Revelar sem palpite</b> e depois <b>Dar carta a uma equipe</b>.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3>'+(qrOnly?qrHelp:'<p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p>')+'<h3>3. Escolha o intervalo</h3><p>Arraste a carta para um intervalo ou toque no espaço desejado. Solte para selecionar e confirme para revelar. Segure na borda da linha do tempo para rolar. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><h3>4. Use as fichas</h3><p>Em <b>Configurações → Fichas</b>, escolha quem controla os saldos. Na mesa, use as fichas físicas. No app, cada equipe começa com 2 e pode ter até 5.</p><p>Gaste 1 ficha para pular. Depois de escolher uma posição e antes de revelar, outra equipe pode apostar 1 ficha em um intervalo livre. Se a equipe da vez errar, a primeira aposta válida leva a carta. Acertar música e artista vale 1 ficha na própria vez, mesmo errando o ano.</p><p>Em <b>Fichas</b>, qualquer equipe pode comprar uma carta extra por 3 fichas. Para decidir tudo na mesa, escolha <b>Revelar sem palpite</b> e depois <b>Dar carta a uma equipe</b>.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){if(modal.open)modal.close()}});
 // Keep limits separate by period, including a dynamic half/all preset.
@@ -568,6 +571,93 @@ function insertCard(team,id){
 function slotLabel(line,i){
  return i===0?'Antes de '+get(line[0]).year:i===line.length?'Depois de '+get(line[i-1]).year:'Entre '+get(line[i-1]).year+' e '+get(line[i]).year;
 }
+// Keep the real QR and media links still. The floating card carries no answer.
+let drag=null;
+function movable(){
+ return screen==='round'&&game?.mode==='play'&&!game.reveal&&!game.bets.length&&!modal.open;
+}
+function finishDrag(commit=false){
+ if(!drag)return;
+ const {source,id,frame,ghost,over,card}=drag;
+ drag=null;
+ if(frame)cancelAnimationFrame(frame);
+ if(source.hasPointerCapture(id))source.releasePointerCapture(id);
+ if(!ghost)return;
+ ghost.remove();over?.classList.remove('dropTarget');
+ document.body.classList.remove('dragging');
+ if(commit&&over&&movable()&&game.card===card)selectSlot(+over.dataset.go.split(':')[1]);
+}
+function dragTarget(d){
+ const r=d.box.getBoundingClientRect();
+ let best=null,dist=Infinity;
+ if(d.x>=r.left-10&&d.x<=r.right+10&&d.y>=r.top-8&&d.y<=r.bottom+8){
+  for(const slot of d.slots){
+   const rect=slot.getBoundingClientRect();
+   if(rect.bottom<=r.top+4||rect.top>=r.bottom-4)continue;
+   const delta=Math.abs(d.y-(rect.top+rect.bottom)/2);
+   if(delta<dist){best=slot;dist=delta}
+  }
+ }
+ if(d.over!==best){
+  d.over?.classList.remove('dropTarget');best?.classList.add('dropTarget');
+  d.over=best;
+  d.ghost.lastElementChild.textContent=best?best.textContent:'Leve à linha do tempo';
+  d.ghost.classList.toggle('ready',!!best);
+ }
+ const left=Math.max(8,Math.min(innerWidth-210,d.x-101));
+ d.ghost.style.transform='translate3d('+left+'px,'+(d.y<86?d.y+25:d.y-78)+'px,0)';
+}
+function dragFrame(now){
+ const d=drag;
+ if(!d||!d.ghost)return;
+ if(!movable()||d.card!==game.card||!d.source.isConnected){finishDrag();return}
+ const dt=Math.min(32,now-d.time);
+ d.time=now;
+ const r=d.box.getBoundingClientRect(),nested=d.box.scrollHeight>d.box.clientHeight+1;
+ // Separate timeline scrolling on tablets, whole-page scrolling on phones.
+ if(!nested||d.x>=r.left-16&&d.x<=r.right+16){
+  const top=nested?r.top:0,bottom=nested?r.bottom:innerHeight;
+  const edge=Math.min(92,(bottom-top)*.23);
+  const speed=Math.max(-1,Math.min(1,Math.min(0,(d.y-top)/edge-1)+Math.max(0,1-(bottom-d.y)/edge)));
+  if(speed){
+   if(nested)d.box.scrollTop+=speed*dt*.78;
+   else window.scrollBy(0,speed*dt*.85);
+  }
+ }
+ dragTarget(d);
+ d.frame=requestAnimationFrame(dragFrame);
+}
+main.addEventListener('pointerdown',e=>{
+ const source=e.target.closest('#roundOutput');
+ if(!source||drag||!movable()||!e.isPrimary||e.button!==0||e.target.closest('button,a,input,select'))return;
+ cancelHold();
+ source.setPointerCapture(e.pointerId);
+ drag={source,id:e.pointerId,x:e.clientX,y:e.clientY,card:game.card,box:$('#line'),slots:document.querySelectorAll('#line .slot')};
+});
+main.addEventListener('pointermove',e=>{
+ const d=drag;
+ if(!d||e.pointerId!==d.id)return;
+ if(!d.ghost){
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;
+  d.ghost=document.createElement('div');
+  d.ghost.className='dragCard';d.ghost.setAttribute('aria-hidden','true');
+  d.ghost.innerHTML=record+'<span>Leve à linha do tempo</span>';
+  document.body.append(d.ghost);document.body.classList.add('dragging');
+  d.time=performance.now();d.frame=requestAnimationFrame(dragFrame);
+ }
+ d.x=e.clientX;d.y=e.clientY;dragTarget(d);
+});
+main.addEventListener('pointerup',e=>{
+ if(e.pointerId!==drag?.id)return;
+ if(drag.ghost){drag.x=e.clientX;drag.y=e.clientY;dragTarget(drag)}
+ finishDrag(true);
+});
+for(const type of ['pointercancel','lostpointercapture'])main.addEventListener(type,e=>{
+ if(e.pointerId===drag?.id&&e.target===drag.source)finishDrag();
+});
+window.addEventListener('blur',()=>finishDrag());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finishDrag()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')finishDrag()});
 function selectSlot(slot){
  if(game.reveal||game.bets.length||!game.lines[game.turn]||slot<0||slot>game.lines[game.turn].length)return;
  chosen=game.guess=slot;
@@ -752,7 +842,7 @@ function round(){
  const info=cards?'Carta '+(g.total-g.deck.length)+' de '+g.total:line.length+' / '+g.target+' cartas';
  const player=g.reveal?'':'<div id="roundOutput">'+controls(s)+'</div>';
  const answer='<div class="answer"><div class="tag">'+resultText()+'</div><strong>'+s.year+'</strong><h2>'+h(s.title)+'</h2><p>'+h(s.artist)+'</p></div>';
- const hint=!g.reveal?'Escolha onde encaixar a música.':owner()===g.turn?'A carta entrou na sua coleção.':owner()<0?'A posição correta aparece em destaque.':name(owner())+' ficou com a carta. Veja a coleção no placar.';
+ const hint=!g.reveal?(g.bets.length?'Posição definida. Confira as apostas.':'Arraste a carta ou toque no intervalo.'):owner()===g.turn?'A carta entrou na sua coleção.':owner()<0?'A posição correta aparece em destaque.':name(owner())+' ficou com a carta. Veja a coleção no placar.';
  page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':'')+'"><section class="player">'+(g.reveal?answer:player)+roundActions()+'</section>'+
  (cards?'':'<section class="timeline"><div class="row"><h2>Linha do tempo</h2>'+btn('score','Placar','small')+'</div><p>'+hint+'</p><div id="line"></div><div id="confirm"></div></section>')+'</div>');
  if(!cards)timeline();
@@ -778,6 +868,9 @@ function timeline(){
  lineBox.innerHTML=html.join('');
  lineBox.scrollTop=offset;
  if(!g.reveal){
+  $('#roundOutput').classList.toggle('movable',!g.bets.length);
+  $('.dragHint').hidden=!!g.bets.length;
+  $('.timeline>p').textContent=g.bets.length?'Posição definida. Confira as apostas.':'Arraste a carta ou toque no intervalo.';
   const challengeButton=usesChips()&&g.lines.length>1&&chosen!=null?
    btn('challenge',icon('coin')+(g.bets.length?' Apostas · '+g.bets.length:' Contestar · 1 ficha'),'outline full'):'';
   $('#confirm').innerHTML=challengeButton+btn('reveal',(g.bets.length?'Revelar resultado':'Confirmar posição')+icon('check'),'primary full',chosen==null?'disabled':'');
@@ -836,6 +929,7 @@ function setTableDJ(on){
   stop();const playerSection=$('.player');
   playerSection.classList.remove('listening','spinning');
   $('#roundOutput').innerHTML=controls(get(game.card));
+  if($('.dragHint'))$('.dragHint').hidden=!!game.bets.length;
   if(!on)autoListen();
  }
 }

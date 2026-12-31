@@ -85,4 +85,34 @@ g=fixture({extra:{deck:[]}});disabled('skip');click('chips');disabled('buy');cli
 mode('table');g=fixture({lines:[[early]]});click('slot:1');assert(!control('challenge'));click('reveal');click('assign');click('give:-1');assert.equal(copies(g),0);
 api.reset();click('cards');assert(!control('chips'));click('reveal');assert(!control('assign'));
 console.log('Fichas: manual rulings, purchases, steals, ties, persistence, bonus, limits, victory, solo and cards OK');
+// Pointer capture mirrors the browser dispatching all movements to the original card.
+w.requestAnimationFrame=()=>1;w.cancelAnimationFrame=()=>{};
+w.HTMLElement.prototype.setPointerCapture=function(id){this.capture=id};
+w.HTMLElement.prototype.hasPointerCapture=function(id){return this.capture===id};
+w.HTMLElement.prototype.releasePointerCapture=function(){delete this.capture};
+const pointer=(type,x,y,source=el('#roundOutput'))=>source.dispatchEvent(new w.PointerEvent(type,{
+ pointerId:1,isPrimary:true,button:0,clientX:x,clientY:y,bubbles:true
+}));
+function place(x,y,end='pointerup'){
+ el('#line').getBoundingClientRect=()=>({left:320,right:600,top:100,bottom:400});
+ d.querySelectorAll('.slot').forEach((item,i)=>{
+  item.getBoundingClientRect=()=>({top:100+i*130,bottom:140+i*130});
+ });
+ pointer('pointerdown',100,120);
+ pointer('pointermove',x,y);
+ assert(el('.dragCard'));
+ pointer(end,x,y);assert(!el('.dragCard,.dropTarget'));
+}
+g=fixture();
+pointer('pointerdown',100,120,control('qr'));pointer('pointermove',450,240);
+assert(!el('.dragCard'));
+place(410,250);assert.equal(g.guess,1);assert(!g.reveal);
+assert.equal(JSON.parse(w.localStorage.getItem('gira.game')).guess,1);
+place(140,270);assert.equal(g.guess,1);
+place(410,120,'pointercancel');assert.equal(g.guess,1);
+place(410,120);assert.equal(g.guess,0);
+bet(1,1);assert(!el('.movable'));assert(el('.dragHint').hidden);
+pointer('pointerdown',110,130);pointer('pointermove',400,250);
+assert(!el('.dragCard'));assert.equal(g.guess,0);
+console.log('Drag selection, cancellation, persistence and bet lock OK');
 w.close();

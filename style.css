@@ -414,3 +414,21 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
  .dj .tag{justify-content:center}
  .dj .viewfinder:not(.scanning){height:27svh}
 }
+
+/* Arraste com mouse, caneta ou toque. Os comandos e o restante da página ficam livres. */
+#roundOutput.movable{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#roundOutput.movable .media{cursor:auto}
+.dragHint{display:flex;gap:9px;justify-content:center;align-items:center;font-size:14px;font-weight:800;color:var(--lilac);margin:0 auto 14px}
+.dragHint:before{content:'';width:12px;height:18px;background:radial-gradient(circle,currentColor 1.6px,transparent 2px) 0 0 / 6px 6px}
+.dragHint[hidden]{display:none}
+.dragging,.dragging #roundOutput.movable{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.dragging .player{border-color:#b69bff99}
+.dragging .slot{border-color:var(--lilac);transition:background .1s}
+.dragging .slot.dropTarget{background:var(--yellow);border:2px solid var(--yellow);color:var(--ink);transform:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.dragCard{position:fixed;inset:0 auto auto 0;z-index:80;pointer-events:none;display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--lilac);border-radius:15px;width:202px;background:#40305f;box-shadow:0 10px 30px #07041070;font-size:14px;font-weight:800;line-height:1.15;will-change:transform}
+.dragCard.ready{color:var(--ink);background:var(--yellow);border-color:#fff5df}
+.dragCard .record{width:36px;flex:none;box-shadow:inset 0 0 0 2px #191528}
+.dragCard .label{box-shadow:none}
+.dragCard .label:after{box-shadow:0 0 0 1px var(--yellow)}
+@media(max-height:730px){.dragHint{margin-bottom:7px}.movable .mystery{width:min(17svh,120px)}}
+@media(max-width:699px){.dragHint{margin-bottom:9px}}
