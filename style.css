@@ -518,3 +518,117 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
  .androidWeb .home .copy h1{font-size:48px;margin:9px auto 13px}
  .androidWeb .home .apkDownload{margin-top:11px}
 }
+
+/* Equipes */
+.teamEditor{margin:0 0 15px;background:#17132688;border-radius:16px;padding:0 12px}
+.teamEditor[open]{padding-bottom:14px}
+.teamEditor summary{display:flex;align-items:center;gap:9px;list-style:none;min-height:48px;padding:11px 0;font-size:15px;color:var(--paper)}
+.teamEditor summary::-webkit-details-marker{display:none}
+.teamEditor summary:after{content:'';width:7px;height:7px;border:solid var(--lilac);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 3px 0 1px}
+.teamEditor[open] summary:after{transform:rotate(225deg);margin-top:4px}
+.teamDots{display:flex;margin-left:auto}
+.teamDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--dot);flex:none;vertical-align:middle}
+.teamDots .teamDot{box-shadow:0 0 0 2px #241d35;margin-left:2px}
+.teamInputs,.teamEdit{display:grid;gap:8px}
+.teamEdit{grid-template-columns:auto minmax(0,1fr)}
+.teamEdit input{margin:0;min-width:0;min-height:46px;padding:8px 11px;background:#151123}
+.teamEdit input:focus-visible{outline:2px solid var(--dot);outline-offset:0}
+.teamEdit input::placeholder{color:#b9b1cc}
+.teamEditor small{margin-top:10px;font-size:13px}
+.paletteToggle{background:#ffffff0b;min-height:46px;border-radius:14px;gap:5px;padding:5px 8px}
+.paletteToggle b{background:var(--dot);color:var(--ink);border-radius:50%;width:30px;line-height:30px;font-size:16px}
+.paletteToggle .icon{width:14px;transform:rotate(90deg)}
+.swatches{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);padding:6px;gap:4px;background:#141122;border-radius:16px}
+.paint{min-height:44px;padding:0;position:relative;background:transparent;color:var(--ink)}
+.paint:before{content:'';background:var(--paint);width:31px;height:31px;border-radius:50%}
+.paint .icon{position:absolute;stroke-width:3}
+.teamChoice b,.teamChoice span,.teamLine summary>span:first-child,.slot.bet,.pickSlot,.finish p,.player .tag,.tallyRow b{min-width:0;overflow-wrap:anywhere}
+.teamLine .teamDot,.finish .teamDot{margin-right:8px}
+.teamLine summary>b,.teamLine .balance,.teamChoice .balance{flex:none}
+.tallyRow{display:flex;gap:9px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tallyRow b{flex:1;font-size:15px}
+.tallyRow button{min-width:42px;min-height:42px;font-size:20px}
+.tallyRow output{font-weight:800;font-size:20px;text-align:center;min-width:20px}
+.tallyRow+.primary{margin-top:16px}
+body.teamTurn{background:linear-gradient(162deg,color-mix(in srgb,var(--turn) 24%,var(--bg)),var(--bg) 75%) fixed}
+.teamTurn .round .top{background:var(--turn);color:var(--ink);padding:10px 16px;border:none;border-radius:20px;margin-bottom:14px;gap:10px}
+.teamTurn .top h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(23px,3vw,33px);line-height:1.04}
+.teamTurn .top small{color:inherit;letter-spacing:.13em;text-transform:uppercase;font:850 11px/1.1 DM,sans-serif;margin-bottom:3px}
+.teamTurn .top .small{flex:none;background:#18132117;font-variant-numeric:tabular-nums}
+.teamTurn .player{background:linear-gradient(145deg,color-mix(in srgb,var(--turn) 20%,var(--bg)),#211b33 83%);border-color:color-mix(in srgb,var(--turn) 63%,transparent)}
+.teamTurn .round .primary,.teamTurn .round .slot.active,.teamTurn .round .slot.active:hover{background:var(--turn);color:var(--ink)}
+.teamTurn .player .chipLink,.teamTurn .dragHint,.teamTurn #confirm .outline{color:var(--turn)}
+.teamTurn .slot:not(.active,.bet),.teamTurn #confirm .outline{border-color:color-mix(in srgb,var(--turn) 67%,transparent)}
+.table.multi{row-gap:14px}
+.liveScores{grid-column:1/-1;min-width:0}
+.standings{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(118px,45%),1fr))}
+.rank{display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:center;background:#201b30eb;border:1px solid var(--line);border-radius:15px;padding:10px;gap:6px;min-width:0;font-size:15px;text-align:left}
+.rank.current,.rank.current:hover{background:color-mix(in srgb,var(--side) 17%,#151222);border-color:var(--side)}
+.teamTag,.counts,.counts span,.scoreHead{display:flex;align-items:center;gap:7px}
+.teamTag{min-width:0}
+.teamTag b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank.current .teamTag{color:var(--side)}
+.counts{font-variant-numeric:tabular-nums;gap:18px;font-weight:800}
+.counts span{gap:6px}
+.counts .icon{width:17px;height:17px;color:var(--light)}
+.counts span+span .icon{color:var(--yellow)}
+.meter{height:5px;border-radius:9px;background:#ffffff24;overflow:hidden}
+.meter i{height:100%;display:block;background:var(--side);border-radius:inherit}
+.scoreHead{display:none}
+.tallyLink{margin:0 auto;display:flex;font-size:14px}
+@media(max-width:699px){
+ .teamTurn .top .small{font-size:13px;padding:0 11px}
+ .teamTurn .round .top{padding:11px 12px}
+ .table.multi{grid-template-columns:minmax(0,1fr);row-gap:14px}
+ .standings{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .rank{font-size:14px;padding:8px 10px;gap:5px}
+ .liveScores .tallyLink{display:none}
+ .teamTurn .table.multi .player{grid-row:2}
+}
+@media(min-width:700px) and (min-height:540px){
+ .teamTurn .timeline{max-height:calc(var(--room) - 123px)}
+ .standings{grid-template-columns:repeat(auto-fit,minmax(98px,1fr))}
+ .rank{padding:9px 12px}
+ .liveScores .tallyLink{display:none}
+}
+@media(min-width:960px) and (min-aspect-ratio:6/5){
+ .teamTurn header,.teamTurn main{width:min(1420px,94%)}
+ .round .table.multi{grid-template-columns:minmax(0,1fr) minmax(0,1.13fr) minmax(195px,.61fr);gap:clamp(12px,1.7vw,26px)}
+ .table.multi .timeline{max-height:var(--room)}
+ .table.multi .player{grid-column:1;grid-row:1;padding:clamp(13px,1.75vw,29px)}
+ .table.multi .timeline{grid-column:2;grid-row:1}
+ .liveScores{grid-column:3;grid-row:1;position:sticky;top:12px;padding:13px;background:#15122399;border-radius:22px;border:1px solid var(--line)}
+ .standings{grid-template-columns:minmax(0,1fr)}
+ .scoreHead{display:flex;justify-content:space-between;margin:0 2px 12px}
+ .scoreHead b{font:400 22px Archivo,sans-serif;letter-spacing:-.06em}
+ .scoreHead span{font-size:13px;color:var(--light);font-weight:700}
+ .rank{padding:clamp(9px,1.25svh,16px) 12px;font-size:16px;gap:9px}
+ .rank .counts{font-size:18px}
+ .liveScores .tallyLink{display:flex;margin-top:6px}
+ .liveScores:has(.rank:nth-child(5)) .rank{gap:5px;padding:8px 10px;font-size:15px}
+ .liveScores:has(.rank:nth-child(5)) .counts{font-size:15px}
+ .table.multi .player h2,.table.multi .timeline h2{font-size:clamp(21px,2.2vw,28px)}
+ .table.multi .media .primary{padding:7px 10px}
+}
+@media(min-width:960px) and (max-height:720px) and (min-aspect-ratio:6/5){
+ .liveScores{padding:9px}
+ .liveScores:has(.rank:nth-child(5)) .standings{gap:5px}
+ .liveScores:has(.rank:nth-child(5)) .rank{gap:3px;padding:6px 8px}
+ .liveScores:has(.rank:nth-child(5)) .meter{display:none}
+ .liveScores:has(.rank:nth-child(5)) .scoreHead{margin-bottom:6px}
+}
+@media(min-width:960px) and (min-aspect-ratio:6/5){
+ .multi .timeline>.row [data-go="score"]{display:none}
+ .multi .timeline>.row{min-height:42px}
+}
+@media(min-width:960px) and (max-height:640px) and (min-aspect-ratio:6/5){
+ .liveScores:has(.rank:nth-child(5)) .rank{flex-direction:row;align-items:center;justify-content:space-between;min-height:42px;font-size:14px}
+ .liveScores:has(.rank:nth-child(5)) .teamTag{gap:5px}
+ .liveScores:has(.rank:nth-child(5)) .counts{gap:7px;font-size:14px}
+ .liveScores:has(.rank:nth-child(5)) .counts span{gap:3px}
+ .liveScores:has(.rank:nth-child(5)) .counts .icon{width:14px}
+ .teamTurn .round .top{padding-block:6px;margin-bottom:10px}
+ .teamTurn .table.multi .player{padding:12px}
+ .teamTurn .mystery{width:16svh;margin-bottom:8px}
+ .teamTurn .player .turnActions .text{min-height:44px}
+}

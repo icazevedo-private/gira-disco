@@ -24,6 +24,10 @@ No navegador Android, a pausa em apps externos é manual. O app de teste do DJ p
 
 **Nova partida** e **Jogar de novo** abrem uma tela para revisar as preferências salvas neste navegador. Confira o número de equipes e a meta. Abra **Baralhos** para escolher as músicas, as quantidades e a época. Em **Configurações avançadas**, ajuste o player, o gesto de virar, as fichas e o modo DJ. A engrenagem também abre essa seção.
 
+Em **Nomes e cores**, escreva o nome das equipes e toque no número para escolher a cor. Se a cor já estiver em uso, as duas equipes trocam de cor. Nomes em branco usam a numeração. Para mudar o nome ou a cor durante o jogo, abra **Configurações → Equipes desta partida**.
+
+A faixa no alto da tela identifica quem joga. O placar mostra o número de cartas e de fichas de cada equipe. Em tablets deitados ele fica ao lado da linha do tempo. Toque em uma equipe para abrir o placar completo.
+
 Toque em **Começar partida** para salvar as alterações e jogar. Se houver uma partida em aberto, o jogo pede confirmação antes de substituí-la. Voltar ao início descarta as mudanças desta tela. **Continuar** retoma o jogo diretamente e **Só cartas** usa as preferências salvas.
 
 Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento. A carta, o trecho sorteado e a posição selecionada ficam como estavam. Em **Partida e baralho**, escolha quantas pessoas ou equipes vão jogar, a meta, o baralho e a década. Essas escolhas valem para a próxima partida. **Só cartas** usa apenas o baralho e a década.
@@ -44,7 +48,7 @@ Arraste pelo disco, pelo QR ou pelo texto “Arraste a carta”. O intervalo em 
 
 Na engrenagem, abra **Fichas**. A configuração fica salva e vale para a partida em andamento. Se houver apostas em aberto, resolva ou retire as apostas antes de mudar o controle.
 
-- **Na mesa** é o padrão. Vocês distribuem e recolhem as fichas físicas. O jogo aceita as decisões do grupo sem verificar saldos.
+- **Na mesa** é o padrão. Vocês distribuem e recolhem as fichas físicas. O jogo aceita as decisões do grupo sem verificar saldos. Para manter o placar atualizado, abra **Fichas → Ajustar fichas** e use os botões de menos e mais. Os ajustes também valem se você trocar para o controle no app.
 - **No app** registra gastos e ganhos. Cada equipe começa com 2 fichas e pode acumular até 5. Ao trocar para o controle físico, a contagem digital fica guardada. Movimentos feitos fora do app não alteram esse saldo.
 
 Para controlar inclusive o placar e as linhas do tempo fora do aplicativo, use **Só cartas** na tela inicial.

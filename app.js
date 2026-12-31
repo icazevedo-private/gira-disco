@@ -180,8 +180,8 @@ function stopCamera(){
  const v=$('#lens');if(v)v.srcObject=null;
 }
 const apkDownload=androidWeb?
- '<a class="btn apkDownload" href="android/Gira-Disco-DJ.apk?v=17" download>'+
- icon('download')+'<span>Baixar APK do DJ<small>Pausa automática após 30 s</small></span><b>v1.3</b></a>':'';
+ '<a class="btn apkDownload" href="android/Gira-Disco-DJ.apk?v=22" download>'+
+ icon('download')+'<span>Baixar APK do DJ<small>Pausa automática após 30 s</small></span><b>v1.4</b></a>':'';
 function djHome(message=''){
  stopCamera();djCard=null;djUsed=false;
  page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+apkDownload+
@@ -429,7 +429,7 @@ function header(){
 function page(name,html){
  finishDrag();
  if(shortcutOn()&&read('return',null))save('return',null);
- stopCamera();stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
+ stopCamera();stop();if(modal.open)modal.close();screen=name;setTurnTheme(name==='round'&&game.lines.length>1?game.turn:null);header();main.className=name;main.innerHTML=html;
  window.scrollTo(0,0);
 }
 function home(){
@@ -510,9 +510,104 @@ function deckDialog(){
  available();
 }
 const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
+const colors=[
+ ['Coral','#ff855f'],['Azul','#6ecbff'],['Verde','#8ee595'],['Lilás','#bc9bff'],
+ ['Amarelo','#ffdb69'],['Rosa','#ff93c8'],['Turquesa','#4ee0d4'],['Laranja','#ffad53']
+];
+function roster(saved){
+ const taken=new Set();
+ return Array.from({length:6},(_,i)=>{
+  const t=saved?.[i];
+  const color=Number.isInteger(t?.color)&&colors[t.color]&&!taken.has(t.color)?t.color:colors.findIndex((_,c)=>!taken.has(c));
+  taken.add(color);
+  return {label:typeof t?.label==='string'?t.label.slice(0,24):'',color};
+ });
+}
+let teams=roster(read('rules',{}).teams);
+const teamColor=i=>colors[game.teams[i].color][1];
+const teamDot=i=>'<i class="teamDot" style="--dot:'+teamColor(i)+'" aria-hidden="true"></i>';
+const teamLabel=i=>game.teams[i].label.trim()||'Equipe '+(i+1);
+const name=i=>game.lines.length===1?'Você':h(teamLabel(i));
+function teamInputs(list,n,active=false,open=-1){
+ return Array.from({length:n},(_,i)=>{
+  const t=list[i],id=(active?'current':'future')+'Team'+i;
+  return '<div class="teamEdit" style="--dot:'+colors[t.color][1]+'">'+
+   btn('palette:'+i,'<b>'+(i+1)+'</b>'+icon('next'),'paletteToggle','aria-label="Cor da equipe '+(i+1)+', '+colors[t.color][0]+'" aria-expanded="'+(i===open)+'"')+
+   '<input id="'+id+'" type="text" autocomplete="off" maxlength="24" data-team="'+i+'" aria-label="Nome da equipe '+(i+1)+'" placeholder="Equipe '+(i+1)+'" value="'+h(t.label)+'">'+
+   (i===open?'<div class="swatches">'+colors.map(([label,hex],c)=>btn('paint:'+i+':'+c,c===t.color?icon('check'):'','paint','aria-pressed="'+(t.color===c)+'" style="--paint:'+hex+'" aria-label="'+label+'" title="'+label+'"')).join('')+'</div>':'')+'</div>';
+ }).join('');
+}
+function teamEditor(active=false){
+ const list=active?game.teams:teams,n=active?game.lines.length:num;
+ return '<details class="teamEditor" data-current="'+active+'" '+(n<2?'hidden':'')+'><summary>'+(active?'Equipes desta partida':'Nomes e cores')+
+  '<span class="teamDots" aria-hidden="true">'+list.slice(0,n).map(t=>'<i class="teamDot" style="--dot:'+colors[t.color][1]+'"></i>').join('')+'</span></summary>'+
+  '<div class="teamInputs">'+teamInputs(list,n,active)+'</div><small>Toque no número para trocar a cor.</small></details>';
+}
+function editTeam(el,i,change){
+ const box=el.closest('.teamEditor'),active=box.dataset.current==='true';
+ const list=active?game.teams:teams,n=active?game.lines.length:num;
+ if(change==='toggle'){
+  const open=el.getAttribute('aria-expanded')==='true'?-1:i;
+  box.querySelector('.teamInputs').innerHTML=teamInputs(list,n,active,open);
+  box.querySelector('[data-go="palette:'+i+'"]').focus({preventScroll:true});
+  return;
+ }
+ if(typeof change==='string')list[i].label=change;
+ else{
+  const other=list.find(t=>t.color===change);
+  if(other)other.color=list[i].color;
+  list[i].color=change;
+  box.querySelector('.teamInputs').innerHTML=teamInputs(list,n,active);
+  box.querySelectorAll('.teamDot').forEach((dot,j)=>dot.style.setProperty('--dot',colors[list[j].color][1]));
+  box.querySelector('[data-go="palette:'+i+'"]').focus({preventScroll:true});
+ }
+ if(active){
+  save('game',game);
+  refreshMode=screen==='round';
+ }else saveRules();
+}
+function setTurnTheme(i){
+ const color=i==null?'':teamColor(i);
+ document.body.style.setProperty('--turn',color);
+ document.body.classList.toggle('teamTurn',!!color);
+ $('meta[name="theme-color"]').content=color||'#191528';
+}
+function liveScores(){
+ const g=game;
+ return '<div class="scoreHead"><b>Placar</b><span>Meta · '+g.target+'</span></div><div class="standings">'+g.lines.map((line,i)=>{
+  const current=i===g.turn;
+  const label=teamLabel(i)+', '+line.length+' cartas, '+g.tokens[i]+' fichas';
+  return btn('score','<span class="teamTag">'+teamDot(i)+'<b>'+name(i)+'</b></span>'+
+   '<span class="counts"><span>'+icon('cards')+line.length+'</span><span>'+icon('coin')+g.tokens[i]+'</span></span>'+
+   '<span class="meter"><i style="width:'+Math.min(100,100*line.length/g.target)+'%"></i></span>',
+   'rank'+(current?' current':''),'style="--side:'+teamColor(i)+'" aria-label="'+h(label)+'" '+(current?'aria-current="true"':''));
+ }).join('')+'</div>'+(!tracked()?btn('tally',icon('coin')+' Ajustar fichas','text tallyLink'):'');
+}
+function refreshScores(){
+ const board=$('.liveScores');
+ if(board)board.innerHTML=liveScores();
+}
+function tally(){
+ if(!game||!usesChips()||tracked())return;
+ dialog('Fichas na mesa','<p>Use os botões para registrar o saldo de fichas físicas de cada equipe.</p>'+
+ game.lines.map((_,i)=>'<div class="tallyRow">'+teamDot(i)+'<b>'+name(i)+'</b>'+
+ btn('minus:'+i,'−','circle','aria-label="Tirar ficha de '+name(i)+'" '+(!game.tokens[i]?'disabled':''))+
+ '<output>'+game.tokens[i]+'</output>'+btn('plus:'+i,'+','circle','aria-label="Dar ficha a '+name(i)+'" '+(game.tokens[i]>=5?'disabled':''))+'</div>').join('')+
+ btn('close','Concluir','primary full'));
+}
+function adjustTokens(i,delta,el){
+ if(!usesChips()||tracked()||!game.lines[i])return;
+ const n=game.tokens[i]=Math.min(5,Math.max(0,game.tokens[i]+delta));
+ const row=el.closest('.tallyRow');
+ row.querySelector('output').textContent=n;
+ row.querySelector('[data-go^="minus"]').disabled=!n;
+ row.querySelector('[data-go^="plus"]').disabled=n>=5;
+ save('game',game);refreshScores();
+}
+
 function teamFields(){
  const choices=(action,value,list)=>'<div class="segments">'+list.map(i=>btn(action+':'+i,i,i===value?'selected':'','aria-pressed="'+(value===i)+'"')).join('')+'</div>';
- return '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+
+ return '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+teamEditor()+
  '<h3>Cartas para vencer</h3>'+choices('target',target,[3,5,7,10]);
 }
 function extraFields(dj=false){
@@ -531,7 +626,7 @@ function settings(){
  const rules='<div class="rules">'+(game&&!game.done?'<small>Estas regras valem para a próxima partida.</small>':'')+teamFields()+deckFields()+'</div>';
  const dj=screen==='dj';
  dialog('Configurações','<div class="settings">'+(dj?djSettings():playbackSettings())+
- group('Partida e baralho',rules)+extraFields(dj)+btn('close','Concluir','primary full')+'</div>');
+ (screen==='round'&&game.lines.length>1?teamEditor(true):'')+group('Partida e baralho',rules)+extraFields(dj)+btn('close','Concluir','primary full')+'</div>');
  available();
 }
 function leaveSetup(commit){
@@ -541,15 +636,15 @@ function leaveSetup(commit){
  if(commit){
   for(const [key,value] of Object.entries(changes))save(key,value);
  }else{
-  ({num,target,source,period,counts,chipMode}=previous);
+  ({num,target,source,period,counts,teams,chipMode}=previous);
  }
 }
 function setup(){
  // Opening the screen must never spend a card, replace the saved game or request motion.
  if(modal.contains(statusBox))document.body.append(statusBox);
  modal.replaceChildren();
- draft={previous:{num,target,source,period,counts,chipMode},changes:{}};
- counts={...counts};
+ draft={previous:{num,target,source,period,counts,teams,chipMode},changes:{}};
+ counts={...counts};teams=roster(teams);
  const panel=(id,symbol,label,body)=>'<details class="setupPanel" id="'+id+'"><summary>'+icon(symbol)+
   '<span>'+label+'<small id="'+id+'Summary"></small></span>'+icon('next')+'</summary><div class="settings">'+body+'</div></details>';
  page('setup','<div class="setupHeading"><h2>Nova partida</h2>'+record+'</div>'+
@@ -583,7 +678,7 @@ function available(){
  setupSummary();
 }
 function saveRules(){
- save('rules',{num,target,source,period,counts});
+ save('rules',{num,target,source,period,counts,teams});
  available();
 }
 function begin(mode){
@@ -608,18 +703,18 @@ function start(mode){
  const deck=shuffle(pool().map(s=>s.id));
  if(deck.length<(mode==='cards'?1:num+target-1))return;
  leaveSetup(true);
- game={mode,deck,target,source,period,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
+ game={mode,deck,target,source,period,teams:roster(teams),turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
  draw();
 }
-const name=i=>game.lines.length===1?'Você':'Equipe '+(i+1);
+
 const usesChips=()=>game.mode==='play';
 const tracked=()=>usesChips()&&chipMode==='app';
 const won=()=>game.lines.some(line=>line.length>=game.target);
 const owner=()=>game.lines.findIndex(line=>line.includes(game.card));
 const canPay=(team,n)=>!tracked()||game.tokens[team]>=n;
-const balance=i=>tracked()?'<span class="balance">'+icon('coin')+game.tokens[i]+'<span class="srOnly"> fichas</span></span>':'';
+const balance=i=>usesChips()?'<span class="balance">'+icon('coin')+game.tokens[i]+'<span class="srOnly"> fichas</span></span>':'';
 const chipNotes={
- table:'Vocês controlam as fichas físicas. O jogo organiza as cartas e a mesa pode decidir quem fica com cada uma.',
+ table:'Registrem as fichas físicas em Ajustar fichas. Os gastos ficam por conta da mesa, que também pode decidir quem recebe a carta.',
  app:'Cada equipe começa com 2 fichas e pode guardar até 5. O jogo desconta os gastos. Confirme os acertos de música e artista.'
 };
 function chipSettings(){
@@ -781,6 +876,7 @@ function awardBonus(){
  g.tokens[g.turn]+=g.bonus?-1:1;
  g.bonus=!g.bonus;
  save('game',g);
+ refreshScores();
  $('#bonus').innerHTML=bonusButton();
  $('.player .chipLink').innerHTML=chipButtonText();
  $('#bonus button').focus();
@@ -803,6 +899,7 @@ function chipMenu(){
  '<small>'+(!g.deck.length?'O baralho acabou.':g.bets.length&&open?'A equipe da vez pode comprar depois de resolver as apostas.':'Qualquer equipe pode comprar uma carta extra sem ouvi-la.')+'</small>'+
  (open&&chipMode==='table'&&!g.bets.length?btn('judge','Revelar sem palpite','primary full')+'<small>A mesa escolhe quem fica com a carta.</small>':'')+
  (g.reveal?btn('assign','Dar carta a uma equipe','primary full'):'')+
+ (!tracked()?btn('tally',icon('coin')+' Ajustar fichas','outline full'):'')+
  btn('score','Ver placar','text full')+'</div>');
 }
 function canBuy(team){return canPay(team,3)&&(team!==game.turn||game.reveal||!game.bets.length)}
@@ -837,7 +934,7 @@ function challenge(){
  if(!usesChips()||g.reveal||chosen==null)return;
  if(g.lines.length===2){
   const opponent=1-g.turn,bet=g.bets.find(b=>b.team===opponent);
-  if(bet)return dialog('Aposta da equipe '+(opponent+1),
+  if(bet)return dialog('Aposta · '+name(opponent),
    '<p>'+slotLabel(g.lines[g.turn],bet.slot)+'</p>'+
    btn('withdraw:'+opponent,'Retirar aposta','outline full')+btn('close','Manter aposta','text full'));
   if(!canBet(opponent))return dialog('Contestar posição','<p>'+name(opponent)+' está sem fichas para contestar.</p>'+btn('close','Voltar','text full'));
@@ -855,7 +952,7 @@ function challenge(){
 function challengeSlots(team){
  if(!canBet(team))return;
  const line=game.lines[game.turn];
- dialog('Aposta da equipe '+(team+1),'<p>Escolha um intervalo livre na linha de '+name(game.turn)+'. A aposta custa 1 ficha.</p>'+
+ dialog('Aposta · '+name(team),'<p>Escolha um intervalo livre na linha de '+name(game.turn)+'. A aposta custa 1 ficha.</p>'+
  Array.from({length:line.length+1},(_,i)=>{
   const bet=game.bets.find(b=>b.slot===i);
   const taken=i===chosen?game.turn:bet?.team;
@@ -876,7 +973,7 @@ function withdraw(team){
  refreshBets();
 }
 function refreshBets(){
- save('game',game);modal.close();timeline();refreshSkip();
+ save('game',game);modal.close();timeline();refreshSkip();refreshScores();
  $('#confirm').scrollIntoView({block:'nearest'});
 }
 function canSkip(){
@@ -914,16 +1011,17 @@ function resultText(){
 function round(){
  const g=game,s=get(g.card),cards=g.mode==='cards',line=g.lines[g.turn];
  if(g.seed==null)g.seed=roll();
- g.bets??=[];g.tokens??=g.lines.map(()=>2);
+ g.bets??=[];g.tokens??=g.lines.map(()=>2);g.teams??=roster();
  if(g.guess===undefined)g.guess=chosen??null;
  chosen=g.guess;
  save('game',g);
- const title=cards?'Só cartas':g.lines.length===1?'Sua vez':'Vez da equipe '+(g.turn+1);
+ const title=cards?'Só cartas':g.lines.length===1?'Sua vez':'<small>Agora joga</small>'+name(g.turn);
  const info=cards?'Carta '+(g.total-g.deck.length)+' de '+g.total:line.length+' / '+g.target+' cartas';
  const player=g.reveal?'':'<div id="roundOutput">'+controls(s)+'</div>';
  const answer='<div class="answer"><div class="tag">'+resultText()+'</div><strong>'+s.year+'</strong><h2>'+h(s.title)+'</h2><p>'+h(s.artist)+'</p></div>';
  const hint=!g.reveal?(g.bets.length?'Posição definida. Confira as apostas.':'Arraste a carta ou toque no intervalo.'):owner()===g.turn?'A carta entrou na sua coleção.':owner()<0?'A posição correta aparece em destaque.':name(owner())+' ficou com a carta. Veja a coleção no placar.';
- page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':'')+'"><section class="player">'+(g.reveal?answer:player)+roundActions()+'</section>'+
+ page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':g.lines.length>1?'multi':'')+'">'+
+ (g.lines.length>1?'<aside class="liveScores" aria-label="Placar das equipes" aria-live="polite">'+liveScores()+'</aside>':'')+'<section class="player">'+(g.reveal?answer:player)+roundActions()+'</section>'+
  (cards?'':'<section class="timeline"><div class="row"><h2>Linha do tempo</h2>'+btn('score','Placar','small')+'</div><p>'+hint+'</p><div id="line"></div><div id="confirm"></div></section>')+'</div>');
  if(!cards)timeline();
  if(!g.reveal)autoListen();
@@ -977,17 +1075,17 @@ function nextTurn(){
  return chipMode==='table'&&game.lines[game.nextTeam]?game.nextTeam:(game.turn+1)%game.lines.length;
 }
 function score(){
- const rows=game.lines.map((line,i)=>'<details class="teamLine"><summary><span>'+name(i)+'</span>'+balance(i)+'<b>'+line.length+' / '+game.target+'</b></summary>'+
+ const rows=game.lines.map((line,i)=>'<details class="teamLine"><summary><span>'+teamDot(i)+name(i)+'</span>'+balance(i)+'<b>'+line.length+' / '+game.target+'</b></summary>'+
  line.map(id=>tile(get(id),game.reveal&&id===game.card?'win':'')).join('')+'</details>').join('');
  const turnPicker=chipMode==='table'&&game.lines.length>1&&!won()&&game.deck.length?
   '<label>Próxima vez<select id="nextTeam">'+game.lines.map((line,i)=>'<option value="'+i+'" '+(nextTurn()===i?'selected':'')+'>'+name(i)+'</option>').join('')+'</select></label>':'';
- dialog('Placar',rows+turnPicker+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
+ dialog('Placar',rows+(!tracked()&&usesChips()?btn('tally',icon('coin')+' Ajustar fichas','text full'):'')+turnPicker+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
 }
 function finish(){
  game.done=true;save('game',null);
  const high=Math.max(...game.lines.map(l=>l.length));
  const best=game.lines.map((l,i)=>l.length===high?name(i):'').filter(Boolean);
- page('finish','<section>'+art+'<h2>'+(!best.length?'Fim do baralho':best.length>1?'Empate!':best.length===1&&game.lines.length===1&&high<game.target?'Fim de partida':best[0]+' venceu!')+'</h2><p>'+game.lines.map((l,i)=>name(i)+' • '+l.length).join(' &nbsp; / &nbsp; ')+'</p>'+btn('again','Jogar de novo','primary')+' '+btn('home','Início','outline')+'</section>');celebrate();
+ page('finish','<section>'+art+'<h2>'+(!best.length?'Fim do baralho':best.length>1?'Empate!':best.length===1&&game.lines.length===1&&high<game.target?'Fim de partida':best[0]+' venceu!')+'</h2><p>'+game.lines.map((l,i)=>teamDot(i)+name(i)+' • '+l.length).join(' &nbsp; / &nbsp; ')+'</p>'+btn('again','Jogar de novo','primary')+' '+btn('home','Início','outline')+'</section>');celebrate();
 }
 function celebrate(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1192,6 +1290,7 @@ document.addEventListener('change',async e=>{
  if(el.id==='bulk'&&el.files.length)bulk(el.files);
 });
 document.addEventListener('input',e=>{
+ if(e.target.hasAttribute('data-team'))editTeam(e.target,+e.target.dataset.team,e.target.value);
  if(e.target.dataset.qty&&e.target.value!=='')changeCount(e.target.dataset.qty,e.target.value);
  if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('click',async e=>{
@@ -1217,13 +1316,23 @@ document.addEventListener('click',async e=>{
  case 'resume':chosen=null;round();break;
  case 'num':
  case 'target':
-  if(action==='num')num=+arg;else target=+arg;
+  if(action==='num'){
+   num=+arg;
+   const box=el.closest('.rules').querySelector('.teamEditor');
+   const expanded=box.open;
+   box.outerHTML=teamEditor();
+   el.closest('.rules').querySelector('.teamEditor').open=expanded;
+  }else target=+arg;
   for(const b of el.parentElement.children){
    b.classList.toggle('selected',b===el);
    b.setAttribute('aria-pressed',String(b===el));
   }
   saveRules();break;
  case 'start':start(arg);break;
+ case 'palette':editTeam(el,+arg,'toggle');break;
+ case 'paint':editTeam(el,+arg,+slot);break;
+ case 'tally':tally();break;
+ case 'minus':case 'plus':adjustTokens(+arg,action==='plus'?1:-1,el);break;
  case 'score':score();break;
  case 'end':finish();break;
  case 'slot':selectSlot(+arg);break;

@@ -331,7 +331,7 @@ async function androidChecks(){
   assert.equal(!!download(),!native);
   if(!native){
    assert(!download().closest('details'));
-   assert(download().href.endsWith('/android/Gira-Disco-DJ.apk?v=17'));
+   assert(download().href.endsWith('/android/Gira-Disco-DJ.apk?v=22'));
    d.querySelector('[data-go="home"]').click();
    assert(d.querySelector('.home .apkDownload'));assert(!download().closest('details'));
    d.querySelector('[data-go="dj"]').click();assert(d.querySelector('.dj .apkDownload'));
