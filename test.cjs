@@ -35,6 +35,14 @@ assert(api.world.every(s=>/^(19[0-9]{2}|20[0-9]{2}|sp|flashback)$/.test(s.chart)
 console.log('Both decks, all 324 sizes, era quotas and IDs OK');
 assert.equal(api.original.length,323);assert.equal(api.catalog.length,647);
 assert.equal(new Set(api.catalog.map(x=>x.yt)).size,647);
+assert.equal(new Set(api.catalog.map(x=>x.sp)).size,647);
+for(const s of api.catalog){
+ assert.match(s.sp,/^[A-Za-z0-9]{22}$/);
+ const url='https://open.spotify.com/track/'+s.sp;
+ assert.equal(api.urls(s)[3][1],url);
+ assert.equal(api.decodeCard(api.urls(s,.43)[0][1]).links[3][1],url);
+ assert.equal(api.decodeCard('https://open.spotify.com/intl-pt/track/'+s.sp+'?si=example').links[0][1],api.urls(s)[0][1]);
+}
 assert.equal(api.original[301].title,'Baby Me Atende');
 assert(!b.includes(api.original[301]));assert(b.some(x=>x.title==='A Queda'));
 for(const x of api.catalog){
@@ -105,9 +113,11 @@ async function checkDJ(){
  click('settings');find('#djTrigger').value='scan';change(find('#djTrigger'));click('close');
  click('scan');await wait(40);assert.equal(opened.length,3);opened.pop();
  click('settings');find('#djService').value='Spotify';change(find('#djService'));click('close');
- const noSpotify=b.find(s=>!s.sp);
- api.djResult(api.decodeCard(api.urls(noSpotify)[0][1]),true);assert.equal(opened.length,2);
- assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),api.urls(noSpotify)[0][1]);
+ const onSpotify=b.find(s=>s.sp);
+ api.djResult(api.decodeCard(api.urls(onSpotify)[0][1]),true);await wait(10);
+ assert.equal(opened.length,3);assert.equal(new URL(opened.pop()).searchParams.get('text'),'https://open.spotify.com/track/'+onSpotify.sp);
+ api.djResult({known:true,links:[sample[0]]},true);assert.equal(opened.length,2);
+ assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[0][1]);
  api.djResult(api.decodeCard('https://music.youtube.com/watch?v=12345678901'),true);assert.equal(opened.length,2);
  w.navigator.mediaDevices.getUserMedia=async()=>{throw new w.DOMException('denied','NotAllowedError')};
  click('scan');await wait(15);assert.match(find('#scanStatus').textContent,/Permita/);
@@ -162,7 +172,7 @@ async function checkSetup(){
   click('decks');click('qty:world:half');
   assert.equal(find('#qty-world').value,'162');
   assert.match(find('#available').textContent,/485 cartas/);
-  click('qty:br:0');click('close');click('new');
+  click('qty:br:0');click('close');click('new');assert.match(find('#advancedSummary').textContent,/QR do DJ/);assert(!find('#tableDJ'));click('begin');
   const game=JSON.parse(win.localStorage.getItem('gira.game'));
   const chosen=[...game.deck,game.card,...game.lines.flat()];
   assert.equal(new Set(chosen).size,162);assert(chosen.every(id=>id.startsWith('w')));
@@ -213,7 +223,16 @@ async function checkSetup(){
  click('target:5');click('close');click('settings');
  assert.equal(find('[data-go="target:5"]').getAttribute('aria-pressed'),'true');
  assert.doesNotMatch(d.body.textContent,/Pausa automática ativada|contagem de 3|Opções/i);
- click('close');click('new');assert.equal(api.game().target,5);assert(!find('dialog').open);
+ click('close');click('new');
+ assert(find('.setup'));assert(!find('dialog').open);assert(!api.game());
+ assert.equal(find('.setup [data-go="target:5"]').getAttribute('aria-pressed'),'true');
+ assert.match(find('#decksSummary').textContent,/Brasil/);assert.match(find('#advancedSummary').textContent,/YouTube Music/);
+ click('settings');assert(find('#advanced').open);assert(!find('dialog').open);
+ click('num:6');click('qty:world:half');assert.match(find('#matchSummary').textContent,/6 equipes · 485/);
+ find('#flipService').value='Spotify';find('#flipService').dispatchEvent(new w.Event('change',{bubbles:true}));
+ assert.match(find('#advancedSummary').textContent,/Spotify/);click('home');
+ click('new');assert.match(find('#matchSummary').textContent,/2 equipes · 323/);assert.equal(find('#flipService').value,'YouTube Music');
+ click('begin');assert.equal(api.game().target,5);assert(!find('dialog').open);
  assert(!find('[data-go="open"],[data-go="flip"],#counting'));
  assert.match(find('.media a').href,/^shortcuts:/);assert.match(find('.media a').textContent,/30 s/);assert.equal(new URL(find('.media a').href).searchParams.get('name'),'Gira Disco 30s');
  const g=api.game(),seed=g.seed,card=g.card;
@@ -223,9 +242,13 @@ async function checkSetup(){
  assert(find('.media a').href.includes('deezer.com'));
  const copy=await subtest('iPhone',true,'',['configured','rules','flipService']);
  copy.document.querySelector('[data-go="new"]').click();
+ assert(!copy.localStorage.getItem('gira.game'));assert(copy.document.querySelector('.setup'));
+ copy.document.querySelector('[data-go="begin"]').click();
  assert.equal(JSON.parse(copy.localStorage.getItem('gira.game')).lines.length,3);
  assert(copy.document.querySelector('.media a').href.includes('deezer.com'));copy.close();
- click('home');click('cards');assert(find('dialog').open);click('close');click('resume');assert.equal(api.game().card,card);
+ click('home');click('new');click('num:4');click('begin');assert(find('dialog').open);click('close');
+ assert(find('.setup'));assert.equal(api.game().card,card);click('home');assert.equal(JSON.parse(w.localStorage.getItem('gira.rules')).num,3);
+ click('cards');assert(find('dialog').open);click('close');click('resume');assert.equal(api.game().card,card);
  click('qr');assert(find('dialog a').href.startsWith('https://'));click('close');
  click('score');click('end');click('home');
  const aw=new JSDOM(read('index.html'),{url:'https://icazevedo-private.github.io/gira-disco/',runScripts:'outside-only'}).window;
@@ -293,7 +316,7 @@ async function androidChecks(){
  console.log('DJ Android web intent, HTTPS and native handoff, original timestamp and background cancellation OK');
 }
 async function main(){
- await wait(50);await checkSetup();await autoChecks();await checkDJ();await androidChecks();click('settings');click('num:2');click('target:3');click('close');click('new');let g=api.game();
+ await wait(50);await checkSetup();await autoChecks();await checkDJ();await androidChecks();click('settings');click('num:2');click('target:3');click('close');click('new');click('begin');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
  const primary=()=>w.document.querySelector('.media a.primary').href;
  const first=primary();assert(new URL(first).searchParams.get('text').includes('music.youtube.com/watch?v='));assert(new URL(first).searchParams.get('text').includes('&t='));
@@ -332,8 +355,8 @@ async function main(){
  assert.equal(g.source,'local');
  const tilt=(beta)=>w.dispatchEvent(Object.assign(new w.Event('deviceorientation'),{beta,gamma:0}));
  tilt(175);tilt(30);await wait(470);assert.equal(started,0);tilt(175);await wait(500);assert.equal(started,1);assert.equal(lastStart[2],15);assert(lastStart[1]>0);click('pause');click('play');await wait(15);assert.equal(started,2);
- click('reveal');click('next');assert(g.done);click('home');click('new');assert(w.document.querySelector('.rules').parentElement.open);assert(w.document.querySelector('#available.warning'));
- click('close');console.log('UI, persistence, multiplayer, cards, file sensor, immediate playback and deck validation OK');
+ click('reveal');click('next');assert(g.done);click('home');click('new');assert(w.document.querySelector('#decks').open);assert(w.document.querySelector('[data-go=begin]').disabled);assert(w.document.querySelector('#available.warning'));
+ click('home');console.log('UI, persistence, multiplayer, cards, file sensor, immediate playback and deck validation OK');
  let checks=0;
  for(const s of api.catalog)for(const [,url] of api.urls(s,.43)){
  const q=w.qrcode(0,'M');q.addData(url);q.make();let size=(q.getModuleCount()+8)*4;

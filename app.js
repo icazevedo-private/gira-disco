@@ -22,8 +22,10 @@ const icons={
 function icon(name){return '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+icons[name]+'</svg>'}
 function btn(action,label,style='',extra=''){return '<button type="button" class="'+style+'" data-go="'+action+'" '+extra+'>'+label+'</button>'}
 const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function read(k,f){try{return JSON.parse(localStorage.getItem('gira.'+k))??f}catch{return f}}
-function save(k,v){try{localStorage.setItem('gira.'+k,JSON.stringify(v));return true}catch{notice('O navegador não conseguiu salvar os dados.');return false}}
+let draft=null;
+const draftKeys=new Set(['rules','chipMode','tableDJ','autoFlip','flipService','djTrigger','djService','djAndroid']);
+function read(k,f){if(draft&&Object.hasOwn(draft.changes,k))return draft.changes[k];try{return JSON.parse(localStorage.getItem('gira.'+k))??f}catch{return f}}
+function save(k,v){if(draft&&draftKeys.has(k)){draft.changes[k]=v;return true}try{localStorage.setItem('gira.'+k,JSON.stringify(v));return true}catch{notice('O navegador não conseguiu salvar os dados.');return false}}
 let timer;
 const statusBox=$('#toast');
 function notice(msg){clearTimeout(timer);const toast=$('#toast');if(!toast)(modal.open?modal:document.body).append(statusBox);else if(modal.open!==modal.contains(toast))(modal.open?modal:document.body).append(toast);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',4500)}
@@ -55,7 +57,7 @@ function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
 }
 function roll(){return Math.random()||0.5}
 function urls(s,seed=0){
- if(s.url)return [[s.url.startsWith('https://music.youtube.com/')?'YouTube Music':'Abrir faixa',s.url]];
+ if(s.url)return [[s.url.startsWith('https://music.youtube.com/')?'YouTube Music':s.url.startsWith('https://open.spotify.com/')?'Spotify':'Abrir faixa',s.url]];
  const links=[],offset=startPoint(s.seconds,seed);
  if(s.yt)links.push(['YouTube Music','https://music.youtube.com/watch?v='+s.yt+(offset?'&t='+offset:'')]);
  if(s.dz)links.push(['Deezer','https://www.deezer.com/track/'+s.dz]);
@@ -93,6 +95,7 @@ function shortcutHelp(){
  dialog('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut);
 }
 function onboarding(){
+ leaveSetup(false);
  screen='onboarding';
  $('header').innerHTML='<div class="brand"><img src="disco.svg" width="34" height="34" alt=""> Gira Disco</div><span class="progress">'+(installed?'2':'1')+' de 2</span>';
  main.className='onboarding';
@@ -125,6 +128,11 @@ function onboarding(){
 // Match the scanned link against the deck. Only catalog destinations can auto-open.
 const djIndex=new Map();
 for(const song of catalog)for(const [,url] of urls(song))djIndex.set(url,song);
+for(const [oldId,id] of Object.entries(oldSpotifyIds)){
+ const prefix='https://open.spotify.com/track/';
+ const song=djIndex.get(prefix+id);
+ if(song&&!djIndex.has(prefix+oldId))djIndex.set(prefix+oldId,song);
+}
 const services=['YouTube Music','Deezer','YouTube','Spotify','Apple Music'];
 function decodeCard(raw){
  if(typeof raw!=='string'||raw.length>400)return null;
@@ -171,7 +179,7 @@ function djHome(message=''){
  '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
  (nativeDJ?'':'<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label>')+'</div>'+
  '<div class="output">'+icon('music')+'<span id="djPlayer">'+h(read('djService',services[0]))+'</span>'+(nativeDJ||shortcutOn()?' · 30 s':'')+'</div>'+
- (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. A versão 1.2 inicia a assinatura fixa. Se você usa a 1.0 ou a 1.1, desinstale o DJ antigo uma vez. As preferências do DJ serão apagadas. A partir da 1.2, instale por cima. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=16" download>'+icon('download')+'Baixar APK do DJ</a></details>':'')+
+ (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. A versão 1.2 inicia a assinatura fixa. Se você usa a 1.0 ou a 1.1, desinstale o DJ antigo uma vez. As preferências do DJ serão apagadas. A partir da 1.2, instale por cima. A versão 1.3 inclui os links do Spotify para os dois baralhos. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=17" download>'+icon('download')+'Baixar APK do DJ</a></details>':'')+
  (nativeDJ?'<small class="center">A pausa vale para a mídia ativa. Volte ao DJ para ler a próxima carta.</small>':''));
  $('#scanStatus').textContent=message;
 }
@@ -404,7 +412,7 @@ function header(){
  $('header').innerHTML=btn('home','<img src="disco.svg" width="39" height="39" alt=""> Gira Disco','brand')+
  '<nav>'+(screen==='home'?btn('library',icon('book')+'<span>Acervo</span>','plain','aria-label="Acervo"'):btn('home',icon('back')+'<span>Início</span>','plain','aria-label="Início"'))+
  btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+
- btn('settings',icon('gear'),'plain gear','aria-label="Configurações" title="Configurações" aria-haspopup="dialog"')+'</nav>';
+ btn('settings',icon('gear'),'plain gear','aria-label="Configurações" title="Configurações" '+(screen==='setup'?'aria-controls="advanced"':'aria-haspopup="dialog"'))+'</nav>';
 }
 function page(name,html){
  finishDrag();
@@ -413,6 +421,7 @@ function page(name,html){
  window.scrollTo(0,0);
 }
 function home(){
+ leaveSetup(false);
  if(game?.done)game=null;chosen=null;
  page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL</div><h1>Que ano<br>é <em>esse?</em></h1><p>'+(qrOnly?qrNote:'Ouça a música e descubra onde ela entra na linha do tempo.')+'</p>'+
  btn('decks',icon('cards')+'<span id="deckLabel">'+deckLabel()+'</span>'+icon('next'),'deckLink','aria-haspopup="dialog"')+'<div class="actions">'+
@@ -488,22 +497,70 @@ function deckDialog(){
  dialog('Baralhos','<div class="settings"><p>Escolha quantas cartas de cada baralho entram na próxima partida. O sorteio mantém a proporção de cada época.</p>'+deckFields()+btn('close','Concluir','primary full')+'</div>');
  available();
 }
+const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
+function teamFields(){
+ const choices=(action,value,list)=>'<div class="segments">'+list.map(i=>btn(action+':'+i,i,i===value?'selected':'','aria-pressed="'+(value===i)+'"')).join('')+'</div>';
+ return '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+
+ '<h3>Cartas para vencer</h3>'+choices('target',target,[3,5,7,10]);
+}
+function extraFields(dj=false){
+ return chipSettings()+(qrOnly?'':group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings()))+
+ (iPhone&&!qrOnly?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'');
+}
 function settings(){
+ if(screen==='setup'){
+  const panel=$('#advanced');
+  panel.open=true;panel.scrollIntoView({block:'start'});return;
+ }
  if(nativeDJ){
   dialog('Configurações','<div class="settings">'+djSettings()+btn('close','Concluir','primary full')+'</div>');
   return;
  }
- const choices=(a,v,list)=>'<div class="segments">'+list.map(i=>btn(a+':'+i,i,i===v?'selected':'','aria-pressed="'+(v===i)+'"')).join('')+'</div>';
- const rules='<div class="rules">'+(game&&!game.done?'<small>Estas regras valem para a próxima partida.</small>':'')+
- '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+'<h3>Meta de cartas por pessoa</h3>'+choices('target',target,[3,5,7,10])+
- deckFields()+'</div>';
- const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
+ const rules='<div class="rules">'+(game&&!game.done?'<small>Estas regras valem para a próxima partida.</small>':'')+teamFields()+deckFields()+'</div>';
  const dj=screen==='dj';
  dialog('Configurações','<div class="settings">'+(dj?djSettings():playbackSettings())+
- group('Partida e baralho',rules)+chipSettings()+(qrOnly?'':group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings()))+
- (iPhone&&!qrOnly?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'')+
- btn('close','Concluir','primary full')+'</div>');
+ group('Partida e baralho',rules)+extraFields(dj)+btn('close','Concluir','primary full')+'</div>');
  available();
+}
+function leaveSetup(commit){
+ if(!draft)return;
+ const {previous,changes}=draft;
+ draft=null;
+ if(commit){
+  for(const [key,value] of Object.entries(changes))save(key,value);
+ }else{
+  ({num,target,source,period,counts,chipMode}=previous);
+ }
+}
+function setup(){
+ // Opening the screen must never spend a card, replace the saved game or request motion.
+ if(modal.contains(statusBox))document.body.append(statusBox);
+ modal.replaceChildren();
+ draft={previous:{num,target,source,period,counts,chipMode},changes:{}};
+ counts={...counts};
+ const panel=(id,symbol,label,body)=>'<details class="setupPanel" id="'+id+'"><summary>'+icon(symbol)+
+  '<span>'+label+'<small id="'+id+'Summary"></small></span>'+icon('next')+'</summary><div class="settings">'+body+'</div></details>';
+ page('setup','<div class="setupHeading"><h2>Nova partida</h2>'+record+'</div>'+
+  '<div class="setupGrid"><section class="rules">'+teamFields()+'</section>'+
+  '<div class="setupExtras">'+panel('decks','cards','Baralhos',deckFields())+
+  panel('advanced','gear','Configurações avançadas',playbackSettings()+extraFields())+'</div></div>'+
+  '<div class="setupStart"><p id="matchSummary" aria-live="polite"></p>'+
+  btn('begin',icon('play')+'Começar partida','primary full','aria-describedby="matchSummary"')+
+  (game&&!game.done?'<small>Você ainda pode voltar ao início e continuar a partida salva.</small>':'')+'</div>');
+ available();
+}
+function setupSummary(){
+ if(screen!=='setup')return;
+ const count=countCards(),min=num+target-1;
+ const playback=tableDJ()?'QR do DJ':source==='local'?'Meus áudios':read('flipService',services[0]);
+ const gesture=tableDJ()?'':read('autoFlip',true)?' ao virar':' ao tocar';
+ $('#advancedSummary').textContent=playback+gesture+' · Fichas '+chipModes[chipMode].toLowerCase();
+ $('#decksSummary').textContent=deckLabel()+' · '+(period?'Anos '+period:'Todas as épocas');
+ const hint=$('#matchSummary');
+ hint.textContent=count<min?'Escolha pelo menos '+min+' cartas nos baralhos.':(num===1?'Solo':num+' equipes')+' · '+count+' cartas no baralho';
+ hint.classList.toggle('warning',count<min);
+ $('[data-go="begin"]').disabled=count<min;
+ if(count<min)$('#decks').open=true;
 }
 function available(){
  const count=countCards(),min=num+target-1;
@@ -511,6 +568,7 @@ function available(){
  const hint=$('#available');
  hint.textContent=count+' carta'+(count===1?' disponível.':'s disponíveis.')+(count<min?' Para a partida, selecione pelo menos '+min+'.':'');
  hint.classList.toggle('warning',count<min);
+ setupSummary();
 }
 function saveRules(){
  save('rules',{num,target,source,period,counts});
@@ -518,6 +576,7 @@ function saveRules(){
 }
 function begin(mode){
  if(countCards()<(mode==='cards'?1:num+target-1)){
+  if(screen==='setup'){available();return}
   settings();
   $('.rules').parentElement.open=true;
   $('#available').scrollIntoView({block:'nearest'});
@@ -536,6 +595,7 @@ function shuffle(arr){
 function start(mode){
  const deck=shuffle(pool().map(s=>s.id));
  if(deck.length<(mode==='cards'?1:num+target-1))return;
+ leaveSetup(true);
  game={mode,deck,target,source,period,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
  draw();
 }
@@ -551,7 +611,7 @@ const chipNotes={
  app:'Cada equipe começa com 2 fichas e pode guardar até 5. O jogo desconta os gastos. Confirme os acertos de música e artista.'
 };
 function chipSettings(){
- const locked=game&&!game.done&&!game.reveal&&game.bets?.length;
+ const locked=!draft&&game&&!game.done&&!game.reveal&&game.bets?.length;
  return '<details><summary>Fichas <span id="chipLabel">'+chipModes[chipMode]+'</span></summary>'+
  '<label for="chipMode">Controle das fichas</label><select id="chipMode" '+(locked?'disabled':'')+'>'+
  Object.entries(chipModes).map(([id,t])=>'<option value="'+id+'" '+(chipMode===id?'selected':'')+'>'+t+'</option>').join('')+
@@ -1035,7 +1095,7 @@ function cleanUrl(input){
  const u=new URL(input);
  if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error();
  const host=u.hostname.replace(/^www\./,''),path=u.pathname;
- if(host==='open.spotify.com'&&/^\/(intl-[a-z]+\/)?track\/[\w]{22}\/?$/.test(path))return u.origin+path;
+ if(host==='open.spotify.com'&&/^\/(intl-[a-z]+\/)?track\/[A-Za-z0-9]{22}\/?$/.test(path))return 'https://open.spotify.com/track/'+path.split('/track/')[1].slice(0,22);
  if(host==='deezer.com'&&/^\/([a-z]+\/)?track\/\d+\/?$/.test(path))return u.origin+path;
  if(host==='music.apple.com'&&(/\/song\/(?:[^/]+\/)?\d+$/.test(path)||(/\/album\//.test(path)&&/^\d+$/.test(u.searchParams.get('i')))))return u.href;
  const v=host==='youtu.be'?path.slice(1):['youtube.com','music.youtube.com','m.youtube.com'].includes(host)&&path==='/watch'?u.searchParams.get('v'):'';
@@ -1075,7 +1135,7 @@ document.addEventListener('change',async e=>{
  }
  if(el.id==='chipMode'&&Object.hasOwn(chipModes,el.value)){
   chipMode=el.value;save('chipMode',chipMode);
-  if(game&&!game.done){game.nextTeam=null;save('game',game)}
+  if(!draft&&game&&!game.done){game.nextTeam=null;save('game',game)}
   $('#chipLabel').textContent=chipModes[chipMode];
   $('#chipNote').textContent=chipNotes[chipMode];
   refreshMode=screen==='round'&&game.mode==='play';
@@ -1086,7 +1146,7 @@ document.addEventListener('change',async e=>{
  }
  if(el.id==='autoFlip'){
   save('autoFlip',el.checked);
-  if(el.checked){grant=null;requestMotion()}
+  if(el.checked&&!draft){grant=null;requestMotion()}
   if(screen==='round'&&!game.reveal&&!game.flipDone){
    flipStatus('Que ano é esse?',guideText());
    autoListen();
@@ -1099,13 +1159,14 @@ document.addEventListener('change',async e=>{
  }
  if(['djService','djTrigger','djAndroid'].includes(el.id)){
   save(el.id,el.value);
-  if(el.id==='djTrigger'&&el.value==='flip'){grant=null;requestMotion()}
+  if(!draft&&el.id==='djTrigger'&&el.value==='flip'){grant=null;requestMotion()}
   if(screen==='dj'){
    $('#djPlayer').textContent=read('djService',services[0]);
    $('#djHint').textContent=djHint();
    if(djCard)djResult(djCard);
   }
  }
+ if(draft&&draftKeys.has(el.id))setupSummary();
  if(el.id==='photo')readPhoto(el.files[0]);
  if(el.id==='period'||el.id==='source'){
   if(el.id==='period')period=el.value;else source=el.value;
@@ -1137,9 +1198,10 @@ document.addEventListener('click',async e=>{
  case 'library':query='';tab='all';library();break;
  case 'tab':tab=arg;query='';library();break;
  case 'help':if($('#lens'))djHome();help();break;
- case 'new':begin('play');break;
+ case 'new':setup();break;
+ case 'begin':if(screen==='setup')begin('play');break;
  case 'cards':begin('cards');break;
- case 'again':begin(game.mode);break;
+ case 'again':if(game.mode==='play')setup();else begin('cards');break;
  case 'resume':chosen=null;round();break;
  case 'num':
  case 'target':
@@ -1234,4 +1296,4 @@ window.addEventListener('pageshow',foreground);
 if(!nativeDJ&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>notice('Sem acesso offline. Tente abrir de novo com internet.'));
 enterGame();
 
-if(!nativeDJ)connect().then(()=>storeFiles('getAllKeys')).then(ids=>{files=new Set(ids);if(screen==='library')results()}).catch(()=>notice('Armazenamento local de áudio indisponível.'));
+if(!nativeDJ)connect().then(()=>storeFiles('getAllKeys')).then(ids=>{files=new Set(ids);if(screen==='library')results();if(screen==='setup'&&source==='local'){$('#quantities').innerHTML=quantities();available()}}).catch(()=>notice('Armazenamento local de áudio indisponível.'));

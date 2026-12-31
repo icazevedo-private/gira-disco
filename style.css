@@ -432,3 +432,65 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
 .dragCard .label:after{box-shadow:0 0 0 1px var(--yellow)}
 @media(max-height:730px){.dragHint{margin-bottom:7px}.movable .mystery{width:min(17svh,120px)}}
 @media(max-width:699px){.dragHint{margin-bottom:9px}}
+
+/* Conferência antes do sorteio. As escolhas ficam pendentes até começar. */
+.setup{max-width:570px;padding:2svh 0 max(24px,env(safe-area-inset-bottom))}
+.setupHeading{display:flex;align-items:center;justify-content:space-between;margin:0 0 20px}
+.setupHeading h2{font-size:clamp(32px,8.7vw,48px)}
+.setupHeading .record{width:58px;flex:none;transform:rotate(-18deg)}
+.setupHeading .label{box-shadow:none}
+.setupHeading .label:after{box-shadow:0 0 0 1px var(--yellow)}
+.setupGrid,.setupExtras{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-content:start}
+.setup .rules,.setupPanel{border-radius:22px;background:var(--card);border:1px solid var(--line);margin:0;min-width:0}
+.setup .rules{padding:20px;background:linear-gradient(140deg,#392e57,#272137)}
+.setup .rules h3{margin:0 0 10px;font-size:17px}
+.setup .segments{margin:0 0 19px}
+.setup .segments:last-child{margin:0}
+.setup .segments button{font-size:17px;min-height:44px;min-width:0}
+.setupPanel{scroll-margin:14px;overflow:hidden}
+.setupPanel>summary{list-style:none;display:flex;align-items:center;gap:13px;padding:17px 18px;color:var(--paper);font-size:17px;letter-spacing:-.025em}
+.setupPanel>summary::-webkit-details-marker{display:none}
+.setupPanel>summary span{flex:1;min-width:0}
+.setupPanel>summary small{color:var(--light);font-size:14px;font-weight:550;line-height:1.35;margin-top:4px;overflow-wrap:anywhere;letter-spacing:0}
+.setupPanel>summary .icon{color:var(--lilac);width:24px;height:24px}
+.setupPanel>summary .icon:last-child{width:19px;transform:rotate(90deg);transition:transform .18s}
+.setupPanel[open]>summary .icon:last-child{transform:rotate(-90deg)}
+.setupPanel[open]{border-color:#b69bff70}
+.setupPanel>.settings{padding:0 17px 10px}
+.setupPanel>.settings>.motionSetup:first-child{margin-top:0}
+.setupPanel>.settings label,.setupPanel>.settings .quantity{color:var(--paper)}
+.setupPanel .quantity label{overflow-wrap:anywhere;min-width:0}
+.setupPanel .motionSetup p{font-size:15px}
+.setupStart{text-align:center;margin:22px auto 0;max-width:540px}
+.setupStart p{margin:0 0 11px;font-size:15px;font-weight:700}
+.setupStart small{margin:10px auto 0;max-width:340px}
+.setupStart .primary{min-height:56px;font-size:18px}
+@media(max-width:420px){
+ .setup{padding-top:4px}
+ .setupGrid,.setupExtras{gap:11px}
+ .setupHeading{margin-bottom:16px}
+ .setupHeading .record{width:48px}
+ .setup .rules{padding:16px}
+ .setup .rules h3{margin-bottom:7px;font-size:16px}
+ .setupPanel>summary{gap:10px;padding:14px;font-size:16px}
+ .setupPanel>summary small{font-size:13px}
+ .setupPanel>.settings{padding-inline:11px}
+}
+@media(min-width:760px) and (min-aspect-ratio:1/1){
+ .setup{max-width:975px;padding-top:clamp(8px,6svh,65px)}
+ .setupGrid{grid-template-columns:1fr 1.08fr;gap:22px;align-items:start}
+ .setup .rules{padding:23px}
+ .setup .segments{margin-bottom:22px}
+ .setup .segments:last-child{margin-bottom:0}
+ .setupPanel>summary{padding:21px 18px}
+ .setupExtras{gap:18px}
+ .setup .deckFields{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}
+ .setupStart{margin-top:30px}
+}
+@media(max-height:660px){
+ .setup{padding-top:0}
+ .setupHeading{margin-bottom:10px}
+ .setupHeading h2{font-size:32px}
+ .setupHeading .record{width:44px}
+ .setupStart{margin-top:14px}
+}

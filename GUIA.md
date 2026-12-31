@@ -22,7 +22,9 @@ No navegador Android, a pausa em apps externos é manual. O app de teste do DJ p
 
 ## Configurações
 
-**Nova partida** e **Só cartas** começam com os últimos ajustes salvos neste navegador. Se já houver uma partida salva, confirme antes de substituí-la ou escolha **Continuar** para retomá-la.
+**Nova partida** e **Jogar de novo** abrem uma tela para revisar as preferências salvas neste navegador. Confira o número de equipes e a meta. Abra **Baralhos** para escolher as músicas, as quantidades e a época. Em **Configurações avançadas**, ajuste o player, o gesto de virar, as fichas e o modo DJ. A engrenagem também abre essa seção.
+
+Toque em **Começar partida** para salvar as alterações e jogar. Se houver uma partida em aberto, o jogo pede confirmação antes de substituí-la. Voltar ao início descarta as mudanças desta tela. **Continuar** retoma o jogo diretamente e **Só cartas** usa as preferências salvas.
 
 Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento. A carta, o trecho sorteado e a posição selecionada ficam como estavam. Em **Partida e baralho**, escolha quantas pessoas ou equipes vão jogar, a meta, o baralho e a década. Essas escolhas valem para a próxima partida. **Só cartas** usa apenas o baralho e a década.
 
@@ -64,6 +66,8 @@ Depois de qualquer revelação com fichas, **Mudar quem recebe** permite transfe
 Referência para os custos e as ações com fichas físicas nas [regras brasileiras](https://hitstergame.com/pt-br/pages/como-jogar-hitster-original).
 
 ## Como ouvir
+
+Para usar o **Spotify**, selecione-o em **Player preferido** ou, no aparelho que lê os códigos, em **Player do DJ**. Os dois baralhos e a carta extra têm links diretos. Use o APK 1.3 ou posterior para reconhecer todos os códigos. O Spotify recebe a faixa sem o ponto de início aleatório. Se uma gravação estiver indisponível na sua região, troque o player pela engrenagem sem perder a carta.
 
 **Virar para abrir** vem ligado em Nova partida e Só cartas. Selecione o player preferido e permita o acesso ao movimento ao começar, se solicitado. A preferência fica salva no navegador. Quando surgir uma carta, mantenha a tela ligada, olhe para ela e vire o celular com a tela para baixo por cerca de meio segundo. Se o navegador pedir outra interação ou o sensor estiver indisponível, toque no botão da faixa.
 
@@ -117,7 +121,9 @@ O APK usa os arquivos locais do jogo e não solicita acesso à internet, microfo
 
 ### Compilar o DJ
 
-Use JDK 17 ou 21, Android SDK Platform 35, Build Tools 35.0.0, Node, sha256sum e zip. Configure `ANDROID_HOME` e execute `bash android/build.sh`. O script testa o tempo e os links do catálogo e confere o certificado antes da compilação e no APK assinado.
+No GitHub, abra **Actions → Assinar APK do Gira Disco DJ → Run workflow** e escolha a branch principal. O fluxo usa os segredos de repositório `DJ_KEYSTORE_BASE64` e `DJ_PASS`, verifica o certificado e disponibiliza o APK nos artefatos da execução por sete dias. A publicação no site é uma etapa separada. Mantenha uma cópia privada da chave e da senha para recuperação independente do GitHub.
+
+Para compilar localmente, use JDK 17 ou 21, Android SDK Platform 35, Build Tools 35.0.0, Node, sha256sum e zip. Configure `ANDROID_HOME` e execute `bash android/build.sh`. O script testa o tempo e os links do catálogo e confere o certificado antes da compilação e no APK assinado.
 
 - Mantenha `net.giradisco.dj` e aumente `android:versionCode` e `android:versionName` em `android/AndroidManifest.xml` ao preparar cada nova versão.
 - A chave PKCS12 usa o alias `dj`. O diretório de assinatura padrão é `~/.config/gira-disco` ou `$XDG_CONFIG_HOME/gira-disco`. Configure `DJ_SIGNING_DIR` para usar outra pasta protegida. O script lê `Gira-Disco-DJ.p12` e `dj.pass`. Também aceita `DJ_KEYSTORE` e `DJ_PASS_FILE` ou `DJ_PASS` de um gerenciador de segredos.
