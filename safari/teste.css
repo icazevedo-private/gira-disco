@@ -1,0 +1,27 @@
+[hidden]{display:none!important}
+header,main{max-width:590px;width:92%}
+header{height:clamp(65px,10svh,90px)}
+header .brand{font-size:clamp(18px,5vw,24px)}
+.badge{font-weight:700;font-size:13px;color:var(--lilac);background:#b69bff18;padding:7px 12px;border-radius:30px}
+main{padding:1svh 0 16px;text-align:center}
+section{background:radial-gradient(circle at 50% 23%,#41345e,#29233f 61%);border:1px solid #ffffff1c;border-radius:26px;padding:clamp(14px,3.2svh,28px) clamp(12px,4vw,26px) 9px}
+.tag{justify-content:center;font-size:11px}
+#stage{margin:12px auto 16px}
+#art{display:grid;place-items:center;position:relative;height:clamp(136px,25svh,225px)}
+.record{height:95%;position:absolute;transform:rotate(17deg)}
+#art svg{position:absolute;left:calc(50% + min(4svh,36px));bottom:1%;width:clamp(62px,11svh,90px);color:var(--yellow);filter:drop-shadow(0 4px 7px #191528)}
+#phone{transform-origin:center}
+.armed #phone{animation:flipPhone 2.5s ease-in-out infinite}
+@keyframes flipPhone{0%,18%,100%{transform:rotateX(0)}55%,85%{transform:rotateX(180deg)}}
+#holder,iframe{width:100%;aspect-ratio:16/9;min-height:200px;display:block;border:0;background:#100e18}
+h1{font-size:clamp(25px,7vw,37px);letter-spacing:-.055em;line-height:1.08;margin:8px 0 0}
+p{font-size:16px;line-height:1.4;margin:10px auto 19px;max-width:390px}
+#range{display:flex;align-items:center;gap:13px;font-size:15px;letter-spacing:0;font-weight:750;color:var(--yellow);font-variant-numeric:tabular-nums;margin-bottom:16px}
+progress{width:100%;height:7px;accent-color:var(--orange);border:none;border-radius:10px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--bg)}
+progress::-webkit-progress-value{background:var(--orange)}
+button{min-height:52px}
+footer{padding:15px 12px;letter-spacing:0;font-weight:500}
+footer p{font-size:14px;margin:0 auto}
+@media(max-height:650px){header{height:58px}#art{height:122px}section{padding-top:14px}p{margin:8px auto 14px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.armed #phone{animation:none}}
