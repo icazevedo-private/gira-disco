@@ -170,16 +170,19 @@ function stopCamera(){
  stream?.getTracks().forEach(t=>t.stop());stream=null;
  const v=$('#lens');if(v)v.srcObject=null;
 }
+const apkDownload=androidWeb?
+ '<a class="btn apkDownload" href="android/Gira-Disco-DJ.apk?v=17" download>'+
+ icon('download')+'<span>Baixar APK do DJ<small>Pausa automática após 30 s</small></span><b>v1.3</b></a>':'';
 function djHome(message=''){
  stopCamera();djCard=null;djUsed=false;
- page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+
+ page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+apkDownload+
  '<p id="djHint">'+djHint()+'</p>'+
  '<div id="djStage"><div class="viewfinder">'+icon('qr')+'</div></div>'+
  '<p id="scanStatus" role="status"></p>'+
  '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
  (nativeDJ?'':'<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label>')+'</div>'+
  '<div class="output">'+icon('music')+'<span id="djPlayer">'+h(read('djService',services[0]))+'</span>'+(nativeDJ||shortcutOn()?' · 30 s':'')+'</div>'+
- (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. A versão 1.2 inicia a assinatura fixa. Se você usa a 1.0 ou a 1.1, desinstale o DJ antigo uma vez. As preferências do DJ serão apagadas. A partir da 1.2, instale por cima. A versão 1.3 inclui os links do Spotify para os dois baralhos. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=17" download>'+icon('download')+'Baixar APK do DJ</a></details>':'')+
+ (androidWeb?'<details class="beta"><summary>Como instalar e usar o APK</summary><p>Abra o arquivo baixado no celular do DJ e permita o acesso à câmera e às notificações. Se já usa a versão 1.2, basta atualizar. Para a 1.0 ou 1.1, desinstale a versão antiga antes de instalar. Isso apaga as preferências do DJ.</p><p>No navegador, pause manualmente. A pausa automática do APK é experimental e controla a mídia ativa. Evite trocar de app durante o trecho.</p></details>':'')+
  (nativeDJ?'<small class="center">A pausa vale para a mídia ativa. Volte ao DJ para ler a próxima carta.</small>':''));
  $('#scanStatus').textContent=message;
 }
@@ -426,7 +429,7 @@ function home(){
  page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL</div><h1>Que ano<br>é <em>esse?</em></h1><p>'+(qrOnly?qrNote:'Ouça a música e descubra onde ela entra na linha do tempo.')+'</p>'+
  btn('decks',icon('cards')+'<span id="deckLabel">'+deckLabel()+'</span>'+icon('next'),'deckLink','aria-haspopup="dialog"')+'<div class="actions">'+
  btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
- btn('cards',icon('cards')+'Só cartas','outline')+'</div><div class="secondary">'+(qrOnly?btn('installation','Como tocar neste iPhone','text'):btn('dj',icon('qr')+'Modo DJ','text'))+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
+ btn('cards',icon('cards')+'Só cartas','outline')+'</div>'+apkDownload+'<div class="secondary">'+(qrOnly?btn('installation','Como tocar neste iPhone','text'):btn('dj',icon('qr')+'Modo DJ','text'))+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
  '</section><footer><b>'+(base.length+world.length)+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){

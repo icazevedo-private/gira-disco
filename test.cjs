@@ -14,6 +14,7 @@ w.addEventListener('error',e=>{throw e.error})
 const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={decodeCard,djResult,base,world,sampleDeck,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const b=api.base,ids=b.map(s=>s.id);
+assert(!w.document.querySelector('.apkDownload'));
 assert.equal(b.length,323);
 function eras(cards){
  const result=Array(9).fill(0);
@@ -302,7 +303,15 @@ async function androidChecks(){
   const d=win.document, opened=[];
   d.addEventListener('click',e=>{if(e.target.closest('a')){e.preventDefault();opened.push(e.target.closest('a').href)}});
   win.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.card=url=>djResult(decodeCard(url),true);');
-  assert.equal(!!d.querySelector('a[download]'),!native);
+  const download=()=>d.querySelector('a[download][href*=".apk"]');
+  assert.equal(!!download(),!native);
+  if(!native){
+   assert(!download().closest('details'));
+   assert(download().href.endsWith('/android/Gira-Disco-DJ.apk?v=17'));
+   d.querySelector('[data-go="home"]').click();
+   assert(d.querySelector('.home .apkDownload'));assert(!download().closest('details'));
+   d.querySelector('[data-go="dj"]').click();assert(d.querySelector('.dj .apkDownload'));
+  }
   const u=api.urls(b[80],.42)[0][1];
   const tilt=beta=>win.dispatchEvent(Object.assign(new win.Event(native?'giraface':'deviceorientation'),{beta,gamma:0}));
   win.card(u);await wait(5);tilt(10);tilt(174);await wait(455);

@@ -494,3 +494,27 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
  .setupHeading .record{width:44px}
  .setupStart{margin-top:14px}
 }
+
+/* O download é exclusivo do navegador Android, inclusive no modo instalado. */
+.btn.apkDownload{
+ width:100%;max-width:385px;margin:16px 0 4px;padding:10px 16px 10px 11px;
+ border:1px solid #b69bff99;border-radius:19px;background:#392c59;
+ text-align:left;justify-content:flex-start;gap:12px;color:var(--paper)
+}
+.apkDownload .icon{background:var(--lilac);color:var(--ink);border-radius:50%;width:42px;height:42px;padding:9px}
+.apkDownload small{color:#e0d4ff;font-size:13px;margin-top:3px}
+.apkDownload b{margin-left:auto;border-radius:20px;padding:5px 9px;color:#e0d4ff;background:#ffffff14;font-size:13px}
+.btn.apkDownload:hover{background:#493776}
+.dj .apkDownload{max-width:none;margin-bottom:8px}
+.dj:has(.scanning,.success) .apkDownload{display:none}
+@media(max-width:380px){
+ .btn.apkDownload{gap:9px;padding:9px;font-size:16px}
+ .apkDownload small{font-size:12px}
+ .apkDownload .icon{height:36px;width:36px;padding:7px}
+}
+@media(max-width:699px) and (max-height:740px){
+ .androidWeb .home .hero{gap:10px;padding:8px 0}
+ .androidWeb .home .art{width:min(55%,19svh)}
+ .androidWeb .home .copy h1{font-size:48px;margin:9px auto 13px}
+ .androidWeb .home .apkDownload{margin-top:11px}
+}
