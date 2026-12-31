@@ -277,3 +277,140 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
  .teamChoice{padding:9px 12px}
  .chipMenu .full{padding:0 12px}
 }
+
+/* Escolha de baralhos */
+.deckLink{font-size:15px;min-height:44px;padding:7px 14px;margin-bottom:18px;color:var(--lilac);gap:8px;max-width:100%;background:#b69bff12;border:1px solid #b69bff38}
+.deckLink .icon:last-child{width:16px}
+.deckFields{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.deckFields label{margin:0 0 12px;font-size:15px}
+.deckFields select{padding-inline:8px}
+.quantity{border-radius:18px;background:var(--bg);padding:12px 14px;margin:0 0 12px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.quantity label{margin:0;font-size:17px;letter-spacing:-.03em}
+.quantity input{display:inline-block;width:74px;margin:0;min-height:44px;padding:6px;background:#332a49;font-weight:800;text-align:center}
+.quantity span{font-size:14px;color:var(--light)}
+.presets{grid-column:1/-1;display:flex;gap:7px}
+.presets button{flex:1;min-height:44px;padding:4px;font-size:14px;border-radius:11px}
+.presets [aria-pressed=true]{background:var(--lilac);color:var(--ink)}
+#available{padding:2px 0 6px;font-weight:700}
+.tabs{flex-wrap:wrap}
+.tabs button{flex:auto;min-height:44px}
+@media(max-width:470px){
+ .deckFields{grid-template-columns:1fr;gap:0}
+ .quantity{padding:10px;gap:8px}
+ .quantity label{font-size:15px}
+ .quantity input{width:60px}
+ .quantity span{font-size:13px}
+ .presets button{font-size:13px}
+ .deckLink{margin-bottom:12px;font-size:14px}
+ .home:has(.deckLink) .art{width:min(60%,25svh,275px)}
+ .secondary{flex-wrap:wrap;row-gap:0}
+}
+@media(max-width:355px){.quantity label{grid-column:1/-1}.quantity>div{grid-column:1/-1}.presets{gap:3px}}
+
+/* Mesa de tablet e janelas largas. O painel da direita rola sem deslocar a carta. */
+@media(min-width:700px) and (min-height:540px){
+ body{--head:clamp(68px,9svh,102px);--top:clamp(65px,10svh,94px);--room:calc(100svh - var(--head) - var(--top) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 14px)}
+ header,main{width:min(1140px,92%)}
+ header{height:var(--head)}
+ .home{min-height:calc(100svh - var(--head) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .round{max-width:1140px;padding:0 0 12px}
+ .round .top{min-height:calc(var(--top) - 14px);margin:0 0 14px;padding:0 0 10px}
+ .round .top h2{font-size:clamp(26px,3.1vw,36px)}
+ .table:not(.single){grid-template-columns:minmax(0, .94fr) minmax(0,1.06fr);gap:clamp(18px,3.4vw,50px)}
+ .table.single{max-width:clamp(440px,54vw,610px)}
+ .player{padding:clamp(14px,2.3vw,32px);overflow-wrap:anywhere}
+ .player p{margin:9px auto 14px}
+ .player .mystery{width:clamp(105px,21svh,208px);max-width:72%;margin-bottom:17px}
+ .player .tag{justify-content:center}
+ #roundOutput .qrbox{width:min(94%,390px,calc(var(--room) - 235px));min-width:min(178px,90%);margin:16px auto}
+ .table.single #roundOutput .qrbox{width:min(92%,430px,calc(var(--room) - 280px))}
+ .turnActions{gap:0 13px}
+ .player .turnActions .text{min-height:48px}
+ .timeline{display:flex;flex-direction:column;max-height:var(--room);min-width:0}
+ .timeline>p{margin:6px 0 10px}
+ .timeline>*{flex:none}
+ #line{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;min-height:146px;scrollbar-color:#b69bff77 transparent;scrollbar-width:thin}
+ .slot{min-height:50px;flex-wrap:wrap;padding:9px}
+ #confirm:not(:empty){padding:10px 0 0;background:none}
+ .round .small,.media .small{min-height:46px}
+ .answer{padding:10px 0}
+ .answer strong{font-size:clamp(66px,10svh,108px)}
+ dialog{width:min(540px,91vw);padding:30px}
+ .segments button{min-height:46px}
+ .library{max-width:850px}
+ .dj{max-width:560px}
+ .dj .viewfinder.scanning{width:min(100%,46svh)}
+}
+@media(min-width:700px) and (max-width:880px) and (min-height:540px){
+ .table h2,.player #flipTitle{font-size:22px}
+ .table .row{gap:6px}
+ .table .small{padding:0 12px}
+ .player .primary,.player .outline,#confirm button{padding:8px 10px;font-size:16px}
+ .player .turnActions .text{font-size:14px;gap:4px}
+ .table .tile{padding:12px;gap:12px;font-size:16px}
+ .actions{flex-wrap:wrap}
+}
+@media(min-width:700px) and (max-aspect-ratio:4/5) and (min-height:880px){
+ .hero{flex-direction:column-reverse;justify-content:center;text-align:center;gap:clamp(20px,3svh,40px);padding:1svh 0}
+ .copy{width:100%}
+ .copy p{max-width:440px;margin:20px auto;font-size:20px}
+ .hero .tag,.actions,.secondary{justify-content:center}
+ .hero h1{font-size:clamp(76px,8.5svh,112px);margin:18px 0}
+ .home .art{width:min(60%,36svh,510px)}
+ .actions button{font-size:18px;padding:0 25px;min-height:62px}
+ .player{padding-block:32px}
+ .table.single{margin-top:4svh}
+ .table:not(.single) .player{position:sticky;top:18px}
+ .timeline .tile{min-height:85px}
+ .timeline .slot{min-height:56px}
+}
+@media(min-width:700px) and (max-height:730px) and (min-height:540px){
+ .hero{padding:1svh 0}
+ .hero h1{font-size:clamp(54px,11.4svh,80px);margin:12px 0}
+ .copy p{margin:14px 0}
+ .home footer{padding:10px 0 14px}
+ .player{padding:13px 16px}
+ .player .mystery{width:19svh;margin-bottom:10px}
+ .player p{margin:6px auto}
+ .media .primary,.round .primary,.round .outline{min-height:46px}
+ #roundOutput .qrbox,.table.single #roundOutput .qrbox{width:min(90%,calc(var(--room) - 167px));margin:8px auto}
+ .table.single #roundOutput .qrbox{width:min(90%,calc(var(--room) - 209px))}
+ .timeline .slot{min-height:44px;margin:4px 0}
+ .timeline .tile{padding:10px 14px}
+ .answer strong{font-size:60px}
+ .timeline>p{margin:4px 0}
+ #confirm{gap:6px}
+}
+@media(min-width:760px) and (min-aspect-ratio:6/5){
+ .dj{display:grid;max-width:1020px;grid-template-columns:1fr 1fr;column-gap:5%;align-content:center;min-height:calc(100svh - var(--head,76px) - 16px);padding:1svh 0 3svh}
+ .dj>*{grid-column:2}
+ .dj #djStage{grid-column:1;grid-row:1 / span 9;align-self:center}
+ .dj .viewfinder,.dj .viewfinder.scanning{width:min(100%,64svh);height:auto;aspect-ratio:1;margin:auto}
+ .dj .viewfinder>.icon{width:24%;height:24%}
+ .dj .tag{justify-content:flex-start;margin:0}
+ .dj h2,.dj #djHint{text-align:left}
+ .dj .beta{margin-top:10px}
+ .dj .output{margin:12px auto}
+}
+
+/* Android instalado pelo navegador pode devolver zero com a barra translúcida. */
+@media(display-mode:standalone){
+ .androidWeb body{padding-top:max(env(safe-area-inset-top),26px)}
+}
+@media(min-width:781px) and (min-aspect-ratio:4/5){
+ .home .art{width:47%;margin-right:3%}
+}
+@media(min-width:700px) and (max-width:780px) and (max-height:879px){
+ .hero{flex-direction:row;text-align:left}
+ .copy{width:51%}
+ .hero .tag,.hero .actions,.hero .secondary{justify-content:flex-start}
+ .home .art{width:44%;margin-right:3%}
+ .actions button,.actions .primary{padding:0 12px;font-size:15px}
+ .hero .copy p{margin-left:0}
+}
+@media(min-width:700px) and (min-height:880px) and (max-aspect-ratio:4/5){
+ .home .art{margin:0 auto}
+ .dj{text-align:center;padding-top:5svh}
+ .dj .tag{justify-content:center}
+ .dj .viewfinder:not(.scanning){height:27svh}
+}

@@ -8,6 +8,8 @@ import android.hardware.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.WindowManager;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.webkit.*;
 import android.widget.Toast;
 import java.io.*;
@@ -26,12 +28,23 @@ public final class DJ extends Activity implements SensorEventListener {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         web.setBackgroundColor(0xff191528);
-        web.setOnApplyWindowInsetsListener((view, insets) -> {
-            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
-        });
-        setContentView(web);
+        // Reserve system UI outside the WebView. Its HTML viewport ignores view padding.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xff191528);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            frame.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safe = insets.getInsetsIgnoringVisibility(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                int bottom = Math.max(safe.bottom, insets.getInsets(WindowInsets.Type.ime()).bottom);
+                view.setPadding(safe.left, safe.top, safe.right, bottom);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        // On older Android releases the non-fullscreen decor already fits system bars.
+        frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(frame);
+        frame.requestApplyInsets();
         WebSettings settings = web.getSettings();
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -94,10 +107,15 @@ public final class DJ extends Activity implements SensorEventListener {
         }
     }
 
+    @Override public void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        getWindow().getDecorView().requestApplyInsets();
+    }
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
         web.onResume();
+        getWindow().getDecorView().requestApplyInsets();
         Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         if (sensor != null) sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI);
     }

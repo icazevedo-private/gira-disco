@@ -3,7 +3,7 @@
   "name": "Gira Disco",
   "short_name": "Gira Disco",
   "lang": "pt-BR",
-  "description": "Ouça e coloque 323 músicas brasileiras em ordem na linha do tempo.",
+  "description": "Ouça e coloque 646 músicas brasileiras e internacionais em ordem na linha do tempo.",
   "categories": ["games", "music"],
   "start_url": "./",
   "scope": "./",

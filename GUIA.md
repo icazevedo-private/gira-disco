@@ -2,15 +2,19 @@
 
 [Jogar no GitHub Pages](https://icazevedo-private.github.io/gira-disco/)
 
-Jogo de linha do tempo da música brasileira para uma a seis pessoas ou equipes. **Só cartas** também funciona com uma linha do tempo na mesa.
+Jogo de linha do tempo de música brasileira e internacional para uma a seis pessoas ou equipes. **Só cartas** também funciona com uma linha do tempo na mesa.
 
-## Primeira vez no iPhone
+## Usar o iPhone como mesa
+
+Abra [a mesa por QR](https://icazevedo-private.github.io/gira-disco/#qr) diretamente no Safari. A partida e Só cartas mostram o código automaticamente. Outro aparelho abre o Modo DJ e toca a música. O Safari pode suspender a página quando um player externo abre, impedindo a pausa e a volta automática. Neste modo, a mesa não pede instalação, acesso a movimento ou atalho.
+
+## Tocar no próprio iPhone
 
 1. Abra [Gira Disco](https://icazevedo-private.github.io/gira-disco/) no Safari. Em **Compartilhar → Adicionar à Tela de Início**, mantenha **Abrir como App da Web** ativado. Abra pelo ícone do jogo.
 2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2030s.shortcut), abra em **Arquivos → Downloads** e adicione **Gira Disco 30s** sem renomear. Se o nome terminar em `.html`, [baixe o ZIP](https://icazevedo-private.github.io/gira-disco/Gira-Disco-30s.zip) e toque nele em **Arquivos** para extrair o atalho.
 3. Toque em **Ver código no Atalhos**. Memorize os quatro dígitos e permita abrir o Gira Disco. Digite o código no jogo e toque em **Ativar e jogar**.
 
-Cada iPhone precisa dessa configuração. O código exibido pelo atalho sem entrada serve para orientar a instalação. Fica salvo localmente que a etapa foi concluída. O site não consegue consultar os atalhos instalados. Em Android, iPad e computador, jogue diretamente pelo navegador.
+Essa configuração é necessária no iPhone que toca a música. O código exibido pelo atalho sem entrada serve para orientar a instalação. Fica salvo localmente que a etapa foi concluída. O site não consegue consultar os atalhos instalados. Em Android, iPad e computador, jogue diretamente pelo navegador.
 
 Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 30 segundos, envia **Pausar** à mídia ativa e chama `webapp://icazevedo-private.github.io/gira-disco/`. Permissões, anúncios e carregamento podem encurtar o trecho ouvido. Se o iOS não retornar sozinho, use o ícone na Tela de Início. Mesmo se o processo for recarregado em até cinco minutos, o jogo tenta restaurar a carta ou a leitura do DJ sem iniciar a música de novo.
 
@@ -21,6 +25,14 @@ No navegador Android, a pausa em apps externos é manual. O app de teste do DJ p
 **Nova partida** e **Só cartas** começam com os últimos ajustes salvos neste navegador. Se já houver uma partida salva, confirme antes de substituí-la ou escolha **Continuar** para retomá-la.
 
 Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento. A carta, o trecho sorteado e a posição selecionada ficam como estavam. Em **Partida e baralho**, escolha quantas pessoas ou equipes vão jogar, a meta, o baralho e a década. Essas escolhas valem para a próxima partida. **Só cartas** usa apenas o baralho e a década.
+
+### Misturar baralhos
+
+Toque no nome do baralho na tela inicial ou use **Configurações → Partida e baralho → Combinar baralhos**. Por padrão entram as 323 brasileiras de estúdio e as suas cartas pessoais. Selecione **Metade** em Internacionais para acrescentar 162 e obter 485 cartas antes das pessoais. Para jogar só com internacionais, use **Nenhuma** em Brasil e nas pessoais e **Todas** em Internacionais. Também é possível digitar o número exato.
+
+Cada combinação de baralho e filtro de década guarda seu ajuste. A cada nova partida, o jogo distribui a quantidade de cada baralho pelas épocas na mesma proporção do acervo, sorteando o arredondamento para que até uma carta possa vir de qualquer época. Seleciona sem repetir e embaralha o conjunto. O sorteio vale para o baralho montado inteiro. As primeiras rodadas podem variar.
+
+Em tablets, a mesa e a linha do tempo aparecem lado a lado a partir de 700 × 540 pixels de área útil. Role a coluna da linha do tempo para ver os intervalos. A confirmação fica fora da área de rolagem.
 
 ## Fichas e decisões da mesa
 
@@ -59,7 +71,11 @@ Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir 
 
 ## Acervo e datas
 
-As 323 cartas de estúdio vão de 1917 a 2026. A seleção inicial, também com 323 cartas, contém a gravação original de DVD de Baby Me Atende no lugar de A Queda. As duas são de 2021. As cartas mantêm seus identificadores para preservar partidas e áudios salvos.
+As 323 cartas brasileiras de estúdio vão de 1917 a 2026. A seleção inicial, também com 323 cartas, contém a gravação original de DVD de Baby Me Atende no lugar de A Queda. As duas são de 2021. As cartas mantêm seus identificadores para preservar partidas e áudios salvos.
+
+**Internacionais** traz 323 gravações de 1939 a 2026. A seleção considera onde o público brasileiro encontrou a música. As listas históricas do [Mais Tocadas](https://maistocadas.mus.br/1958/) deram espaço à canção italiana e francesa e ao rock dos anos 1950 e 1960. A seleção inclui também a disco, as baladas de novela, a música latina e o pop coreano. A consulta ao [Ecad](https://www4.ecad.org.br/noticias/dia-internacional-da-musica-o-que-mais-tocou-nas-radios-nos-ultimos-10-anos-no-brasil/) ajudou a identificar sucessos persistentes nas rádios, como *Paradise* e *Get Lucky*. O ranking de obras não distingue automaticamente cada intérprete. Para *I Want to Know What Love Is*, entrou a gravação de Mariah Carey de 2009 pela associação com [Viver a Vida](https://gshow.globo.com/cultura-pop/musica/noticia/tv-globo-60-anos-trilhas-de-novelas-que-explodiram-no-brasil-e-mudaram-a-rota-de-grandes-artistas.ghtml).
+
+Cada carta internacional tem um link de referência em **Acervo → Internacionais**. São 286 referências a listas anuais, duas à [seleção Flashback](https://maistocadas.mus.br/flashback/) e 35 ao [histórico brasileiro do Spotify no Kworb](https://kworb.net/spotify/country/br_daily_totals.html). Os totais de streaming dizem respeito ao período nas paradas. As listas de épocas distintas têm metodologias diferentes. Servem como sinais de popularidade local, sem comparar diretamente números de épocas diferentes.
 
 Cada carta traz título, intérprete, ano atribuído à gravação, edição digital, ISRC da referência na Deezer, ID da faixa de cada serviço e duração no YouTube Music. A verificação usou metadados de músicas e de álbuns, sem auditoria por audição. Coletâneas e remasterizações podem exibir uma data diferente da gravação. Disponibilidade e reprodução automática dependem do serviço, da região e do dispositivo.
 
@@ -75,7 +91,7 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ com dois celulares
 
-1. No celular da partida, toque em **QR do DJ → Mostrar QR em todas as cartas**. O código muda a cada carta. Virar esse celular não inicia a música.
+1. Fora do Safari no iPhone, no celular da partida, toque em **QR do DJ → Mostrar QR em todas as cartas**. O código muda a cada carta. Virar esse celular não inicia a música.
 2. No segundo celular, abra **Modo DJ → Abrir câmera** e permita a câmera e o movimento. Leia o código da partida com a tela voltada para você.
 3. Quando a carta for reconhecida, vire o celular do DJ com a tela para baixo por cerca de meio segundo. O gesto dispara uma única tentativa. Se o app não abrir, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**.
 4. Na engrenagem, escolha o player do DJ. Você também pode abrir a faixa assim que o QR for lido ou somente ao tocar no botão. Se o serviço escolhido não estiver disponível ou o link estiver fora do catálogo, só há abertura manual.
@@ -90,6 +106,8 @@ O leitor processa a câmera e as fotos no próprio aparelho. O código padrão t
 Para testar a pausa, pare outras mídias antes de começar. O app aguarda até 15 segundos pelo início de áudio. Depois de detectar reprodução, aguarda 30 segundos e envia **Pausar** à mídia ativa do Android. Anúncios também contam. Se a reprodução parar antes, o teste termina. A notificação permite cancelar a pausa. Evite iniciar outro áudio no intervalo, pois o comando pode atingir outro app. O player pode ignorar o comando. Use **Voltar** para ler a próxima carta.
 
 Para comparar, use a mesma carta e confira se o app abriu, se começou a tocar sem toque, se preservou o tempo do YouTube e se pausou. Registre modelo do celular, versão do Android e player. Nenhum resultado é enviado automaticamente.
+
+O APK de teste 1.1 usa nova assinatura temporária. Se já instalou a versão anterior, desinstale apenas o **Gira Disco DJ** antes de instalar a nova. Isso apaga as preferências locais do DJ. O site e sua partida no navegador são independentes.
 
 O APK usa os arquivos locais do jogo e não solicita acesso à internet, microfone, notificações de outros apps ou acessibilidade. A câmera só é usada durante a leitura. O serviço temporário mantém o processamento ativo enquanto acompanha o trecho. A reprodução depende do app de música.
 

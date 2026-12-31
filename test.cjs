@@ -11,17 +11,35 @@ let requests=0;
 w.DeviceOrientationEvent=class{static async requestPermission(){requests++;return 'granted'}};
 Object.defineProperty(w.document,'hidden',{configurable:true,value:false});w.isSecureContext=true;
 w.addEventListener('error',e=>{throw e.error})
-const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={decodeCard,djResult,base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
+const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={decodeCard,djResult,base,world,sampleDeck,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const b=api.base,ids=b.map(s=>s.id);
 assert.equal(b.length,323);
-assert.equal(api.original.length,323);assert.equal(api.catalog.length,324);
-assert.equal(new Set(api.catalog.map(x=>x.yt)).size,324);
+function eras(cards){
+ const result=Array(9).fill(0);
+ for(const {year} of cards)result[Math.max(0,Math.floor(year/10)-194)]++;
+ return result;
+}
+for(const songs of [api.world,b]){
+ const counts=eras(songs),order=songs.map(s=>s.id).join();
+ assert.deepEqual(counts,[4,16,41,46,52,50,42,47,25]);
+ for(let n=0;n<=323;n++){
+  const picked=api.sampleDeck({songs,n});
+  assert.equal(picked.length,n);assert.equal(new Set(picked).size,n);
+  eras(picked).forEach((v,i)=>assert(Math.abs(v-counts[i]*n/323)<1));
+ }
+ assert.equal(songs.map(s=>s.id).join(),order);
+}
+for(const prop of ['isrc','dz','yt'])assert.equal(new Set(api.world.map(s=>s[prop])).size,323);
+assert(api.world.every(s=>/^(19[0-9]{2}|20[0-9]{2}|sp|flashback)$/.test(s.chart)));
+console.log('Both decks, all 324 sizes, era quotas and IDs OK');
+assert.equal(api.original.length,323);assert.equal(api.catalog.length,647);
+assert.equal(new Set(api.catalog.map(x=>x.yt)).size,647);
 assert.equal(api.original[301].title,'Baby Me Atende');
 assert(!b.includes(api.original[301]));assert(b.some(x=>x.title==='A Queda'));
 for(const x of api.catalog){
  assert.match(x.yt,/^[0-9A-Za-z_-]{11}$/);assert(x.seconds>30&&x.ytAlbum);
- if(b.includes(x))assert(!/\b(ao vivo|en vivo|live|acústico|acustico|remix|unplugged)\b/i.test(x.ytAlbum));
+ if(b.includes(x)||api.world.includes(x))assert(!/\b(ao vivo|en vivo|live|acústico|acustico|remix|unplugged)\b/i.test(x.ytAlbum));
  for(const seed of [0,.00001,.3,.77,.999999]){
   const links=api.urls(x,seed),point=api.startPoint(x.seconds,seed);
   const music=new URL(links[0][1]);assert.equal(music.hostname,'music.youtube.com');
@@ -106,6 +124,9 @@ const subtest=async (ua,standalone,hash,keys=[])=>{
  const win=new JSDOM(read('index.html'),{url:'https://icazevedo-private.github.io/gira-disco/'+hash,runScripts:'outside-only'}).window;
  Object.defineProperty(win.navigator,'userAgent',{value:ua});
  Object.defineProperty(win.navigator,'standalone',{value:standalone});
+ win.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ win.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new win.Event('close'))};
+ win.HTMLElement.prototype.scrollIntoView=()=>{};
  win.indexedDB=indexedDB;win.scrollTo=()=>{};
  for(const key of keys)win.localStorage.setItem('gira.'+key,w.localStorage.getItem('gira.'+key));
  win.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n'));
@@ -132,9 +153,37 @@ function checkDownloads(doc){
  assert(!doc.querySelector('a[href^="webapp:"]'));
 }
 async function checkSetup(){
- for(const hash of ['','#dj','#atalho']){
+ for(const hash of ['','#qr']){
   const win=await subtest('iPhone',false,hash);
-  assert(!win.document.querySelector('[data-go],#activation'));
+  const doc=win.document,find=q=>doc.querySelector(q);
+  const click=action=>find('[data-go="'+action+'"]').click();
+  assert.match(find('.copy').textContent,/só mostra o QR/);
+  assert(!find('[data-go=dj]'));
+  click('decks');click('qty:world:half');
+  assert.equal(find('#qty-world').value,'162');
+  assert.match(find('#available').textContent,/485 cartas/);
+  click('qty:br:0');click('close');click('new');
+  const game=JSON.parse(win.localStorage.getItem('gira.game'));
+  const chosen=[...game.deck,game.card,...game.lines.flat()];
+  assert.equal(new Set(chosen).size,162);assert(chosen.every(id=>id.startsWith('w')));
+  assert(find('.qrbox svg'));assert(!find('main a,[data-go=play]'));
+  click('settings');assert(!find('#tableDJ,#autoFlip,#djTrigger'));click('close');
+  click('slot:0');click('reveal');click('detail:'+game.card);
+  assert(find('.links a'));assert(!find('a[href*="youtube.com"]'));
+  click('close');click('home');click('installation');checkDownloads(doc);
+  click('home');click('decks');assert.equal(find('#qty-world').value,'162');
+  const period=find('#period');period.value='2020';period.dispatchEvent(new win.Event('change',{bubbles:true}));
+  click('qty:world:half');assert.equal(find('#qty-world').value,'13');
+  const field=find('#qty-br');field.value='4';field.dispatchEvent(new win.Event('input',{bubbles:true}));
+  assert.match(find('#available').textContent,/17 cartas/);
+  period.value='';period.dispatchEvent(new win.Event('change',{bubbles:true}));
+  assert.equal(find('#qty-world').value,'162');assert.equal(find('#qty-br').value,'0');
+  click('qty:world:0');click('close');click('cards');assert(find('#available.warning'));
+  win.close();
+ }
+ for(const hash of ['#dj','#atalho']){
+  const win=await subtest('iPhone',false,hash);
+  assert(win.document.querySelector('[data-go=home]'));assert(!win.document.querySelector('#activation,[data-go=scan]'));
   assert(!win.document.querySelector('a[href^="webapp:"]'));
   assert.match(win.document.querySelector('main').textContent,/Saia do Safari e toque no ícone/);
   checkDownloads(win.document);
@@ -223,7 +272,10 @@ async function androidChecks(){
   const win=new JSDOM(read('index.html'),{url:(native?'https://appassets.androidplatform.net/':'https://icazevedo-private.github.io/gira-disco/')+'#dj',runScripts:'outside-only'}).window;
   Object.defineProperty(win.navigator,'userAgent',{value:'Android'});win.isSecureContext=true;
   Object.defineProperty(win.document,'hidden',{configurable:true,value:false});
-  win.DeviceOrientationEvent=class{};win.indexedDB=indexedDB;win.scrollTo=()=>{};
+  win.DeviceOrientationEvent=class{};win.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ win.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new win.Event('close'))};
+ win.HTMLElement.prototype.scrollIntoView=()=>{};
+ win.indexedDB=indexedDB;win.scrollTo=()=>{};
   const d=win.document, opened=[];
   d.addEventListener('click',e=>{if(e.target.closest('a')){e.preventDefault();opened.push(e.target.closest('a').href)}});
   win.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.card=url=>djResult(decodeCard(url),true);');
@@ -267,7 +319,7 @@ async function main(){
  const hit=api.valid(line,n,api.get(g.card).year);
  click('slot:'+n);click('reveal');assert(g.reveal);assert.equal(g.hit,hit);assert(w.document.querySelector('.answer'));click('next')
  }
- assert(g.done);assert(w.document.querySelector('.finish'));click('home');click('library');assert.equal(w.document.querySelectorAll('#list button').length,324);
+ assert(g.done);assert(w.document.querySelector('.finish'));click('home');click('library');assert.equal(w.document.querySelectorAll('#list button').length,647);
  click('add');const form=w.document.querySelector('form');
  for(const [name,value] of Object.entries({year:2021,artist:'Exemplo',title:'<teste>',url:'https://music.youtube.com/watch?v=12345678901'}))form.elements[name].value=value;
  form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(w.document.querySelectorAll('#list button').length,1);assert(w.document.querySelector('#list').textContent.includes('<teste>'));

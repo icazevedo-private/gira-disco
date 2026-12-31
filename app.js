@@ -33,16 +33,17 @@ function dialog(title,content){
  modal.innerHTML='<div class="row"><h2 id="dialogTitle">'+title+'</h2>'+btn('close',icon('close'),'circle','aria-label="Fechar"')+'</div>'+content;
  if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
-const catalog=SONGS.map(([year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlbum],i)=>
- ({id:'b'+i,year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlbum}));
+const catalog=SONGS.concat(WORLD).map(([year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlbum,chart],i)=>
+ ({id:i<SONGS.length?'b'+i:'w'+(i-SONGS.length),chart,year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlbum}));
 // Preserve card IDs across saves and audio associations from the first edition.
 const isDVD=s=>s.dz===1243010562;
-const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
+const brazil=catalog.slice(0,SONGS.length),world=catalog.slice(SONGS.length);
+const base=brazil.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
 let custom=read('personal',[]), game=read('game',null), screen, chosen, query='', tab='all', files=new Set();
 const chipModes={table:'Na mesa',app:'No app'};
 let chipMode=read('chipMode','table'),refreshMode=false;
 if(!Object.hasOwn(chipModes,chipMode)){chipMode='table';save('chipMode',chipMode)}
-let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||''}=read('rules',{});
+let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||'',counts={}}=read('rules',{});
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
 const CLIP=15, SHORTCUT_SECONDS=30;
 function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
@@ -64,15 +65,17 @@ function urls(s,seed=0){
 }
 const nativeDJ=location.origin==='https://appassets.androidplatform.net';
 const androidWeb=!nativeDJ&&/Android/i.test(navigator.userAgent);
-const tableDJ=()=>read('tableDJ',false);
+if(androidWeb)document.documentElement.classList.add('androidWeb');
+const tableDJ=()=>qrOnly||read('tableDJ',false);
 const djTrigger=()=>read('djTrigger',read('djAuto',true)?'flip':'tap');
 const iPhone=/iPhone/i.test(navigator.userAgent);
 const installed=navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;
+const qrOnly=iPhone&&!installed;
 const shortcutName='Gira Disco '+SHORTCUT_SECONDS+'s';
 const shortcutFile=shortcutName+'.shortcut';
 const runShortcut='shortcuts://run-shortcut?name='+encodeURIComponent(shortcutName);
 const shortcutOn=()=>iPhone&&installed&&read('configured',null)===shortcutName;
-const allowed=()=>!iPhone||shortcutOn();
+const allowed=()=>!iPhone||qrOnly||shortcutOn();
 function shortcutUrl(url){
  return runShortcut+'&input=text&text='+encodeURIComponent(url)
 }
@@ -99,7 +102,7 @@ function onboarding(){
   '<ol><li>Abra esta página no <b>Safari</b> e toque em '+share+' <b>Compartilhar</b>. Se precisar, toque em <b>•••</b> primeiro.</li>'+
   '<li>Escolha <b>Adicionar à Tela de Início</b>. Mantenha <b>Abrir como App da Web</b> ativado e toque em <b>Adicionar</b>.</li>'+
   '<li>Saia do Safari e toque no ícone <b>Gira Disco</b> na Tela de Início para configurar a pausa.</li></ol>'+
-  downloadShortcut;
+  downloadShortcut+btn('home','Jogar só com QR','outline full');
   return;
  }
  main.innerHTML='<div class="tag"><i></i> PAUSA AUTOMÁTICA</div><h1>Ouça por <em>'+SHORTCUT_SECONDS+' s</em></h1>'+
@@ -167,7 +170,7 @@ function djHome(message=''){
  '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
  (nativeDJ?'':'<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label>')+'</div>'+
  '<div class="output">'+icon('music')+'<span id="djPlayer">'+h(read('djService',services[0]))+'</span>'+(nativeDJ||shortcutOn()?' · 30 s':'')+'</div>'+
- (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk" download>'+icon('download')+'Baixar APK de teste</a></details>':'')+
+ (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. Para trocar a versão de teste, desinstale o APK anterior. Isso apaga as preferências do DJ. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=14" download>'+icon('download')+'Baixar APK de teste</a></details>':'')+
  (nativeDJ?'<small class="center">A pausa vale para a mídia ativa. Volte ao DJ para ler a próxima carta.</small>':''));
  $('#scanStatus').textContent=message;
 }
@@ -285,7 +288,9 @@ function serviceSelect(key,title){
  const value=read(key,services[0]);
  return '<label>'+title+'<select id="'+key+'">'+services.map(n=>'<option '+(n===value?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
 }
+const qrNote='No Safari, este iPhone só mostra o QR. Outro aparelho toca no Modo DJ, pois o Safari não garante a pausa e a volta ao jogo.';
 function playbackSettings(){
+ if(qrOnly)return '<div class="motionSetup"><b>Mesa por QR</b><p>'+qrNote+'</p>'+btn('installation','Como tocar neste iPhone','outline full')+'</div>';
  return '<div class="motionSetup"><label class="verify"><input type="checkbox" id="tableDJ" '+(tableDJ()?'checked':'')+'><span>Mostrar QR em todas as cartas<small>O segundo celular toca a música.</small></span></label>'+
  '<div id="ownPlayer" '+(tableDJ()?'hidden':'')+'>'+serviceSelect('flipService','Player preferido')+
  '<label class="verify"><input type="checkbox" id="autoFlip" '+(read('autoFlip',true)?'checked':'')+'><span>Virar para abrir<small>Vire a tela para baixo para ouvir a carta.</small></span></label></div></div>';
@@ -406,18 +411,79 @@ function page(name,html){
 }
 function home(){
  if(game?.done)game=null;chosen=null;
- page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL BRASILEIRO</div><h1>Que ano<br>é <em>esse?</em></h1><p>Ouça a música e descubra onde ela entra na linha do tempo.</p><div class="actions">'+
+ page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL</div><h1>Que ano<br>é <em>esse?</em></h1><p>'+(qrOnly?qrNote:'Ouça a música e descubra onde ela entra na linha do tempo.')+'</p>'+
+ btn('decks',icon('cards')+'<span id="deckLabel">'+deckLabel()+'</span>'+icon('next'),'deckLink','aria-haspopup="dialog"')+'<div class="actions">'+
  btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
- btn('cards',icon('cards')+'Só cartas','outline')+'</div><div class="secondary">'+btn('dj',icon('qr')+'Modo DJ','text')+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
- '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
+ btn('cards',icon('cards')+'Só cartas','outline')+'</div><div class="secondary">'+(qrOnly?btn('installation','Como tocar neste iPhone','text'):btn('dj',icon('qr')+'Modo DJ','text'))+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
+ '</section><footer><b>'+(base.length+world.length)+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><h3>4. Use as fichas</h3><p>Em <b>Configurações → Fichas</b>, escolha quem controla os saldos. Na mesa, use as fichas físicas. No app, cada equipe começa com 2 e pode ter até 5.</p><p>Gaste 1 ficha para pular. Depois de escolher uma posição e antes de revelar, outra equipe pode apostar 1 ficha em um intervalo livre. Se a equipe da vez errar, a primeira aposta válida leva a carta. Acertar música e artista vale 1 ficha na própria vez, mesmo errando o ano.</p><p>Em <b>Fichas</b>, qualquer equipe pode comprar uma carta extra por 3 fichas. Para decidir tudo na mesa, escolha <b>Revelar sem palpite</b> e depois <b>Dar carta a uma equipe</b>.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ const qrHelp='<p>'+qrNote+' Para reproduzir aqui, adicione o Gira Disco à Tela de Início e configure o atalho de 30 s.</p>';
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3>'+(qrOnly?qrHelp:'<p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p>')+'<h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><h3>4. Use as fichas</h3><p>Em <b>Configurações → Fichas</b>, escolha quem controla os saldos. Na mesa, use as fichas físicas. No app, cada equipe começa com 2 e pode ter até 5.</p><p>Gaste 1 ficha para pular. Depois de escolher uma posição e antes de revelar, outra equipe pode apostar 1 ficha em um intervalo livre. Se a equipe da vez errar, a primeira aposta válida leva a carta. Acertar música e artista vale 1 ficha na própria vez, mesmo errando o ano.</p><p>Em <b>Fichas</b>, qualquer equipe pode comprar uma carta extra por 3 fichas. Para decidir tudo na mesa, escolha <b>Revelar sem palpite</b> e depois <b>Dar carta a uma equipe</b>.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){if(modal.open)modal.close()}});
-function pool(){
- const songs=source==='base'?base:source==='original'?original:source==='local'?all().filter(x=>files.has(x.id)):source==='mine'?custom:base.concat(custom);
- return songs.filter(s=>!period||Math.floor(s.year/10)*10===+period);
+// Keep limits separate by period, including a dynamic half/all preset.
+function decks(){
+ const choices={br:['Brasil',base],world:['Internacionais',world],mine:['Minhas cartas',custom],
+  original:['Seleção inicial',original],local:['Meus áudios',all().filter(s=>files.has(s.id))]};
+ const keys=source==='all'?['br','world',...(custom.length?['mine']:[])]:[source==='base'?'br':source];
+ return keys.map(id=>{
+  const [label,tracks]=choices[id], key=id+'-'+period;
+  const songs=period?tracks.filter(s=>Math.floor(s.year/10)*10===+period):tracks;
+  const max=songs.length, preset=counts[key]??(id==='world'?0:'all');
+  const n=preset==='all'?max:preset==='half'?Math.round(max/2):Math.max(0,Math.min(max,Math.trunc(preset)||0));
+  return {id,key,label,songs,max,n,preset};
+ });
+}
+function countCards(){return decks().reduce((n,d)=>n+d.n,0)}
+function deckLabel(){
+ const picks=decks().filter(d=>d.n);
+ return picks.length?picks.map(d=>d.label+' · '+d.n).join(' + '):'Escolher baralhos';
+}
+// Random phase gives each era its proportional chance even for a single draw.
+// Each group contributes floor or ceil of its share and the total is exact.
+function sampleDeck({songs,n}){
+ if(n===songs.length)return songs.slice();
+ if(!n)return [];
+ const groups=new Map(),picked=[];
+ for(const s of songs){
+  const era=Math.max(1940,Math.floor(s.year/10)*10);
+  if(!groups.has(era))groups.set(era,[]);
+  groups.get(era).push(s);
+ }
+ let cumulative=Math.floor(Math.random()*songs.length);
+ for(const group of groups.values()){
+  cumulative+=n*group.length;
+  const take=Math.floor(cumulative/songs.length);
+  cumulative%=songs.length;
+  picked.push(...shuffle(group).slice(0,take));
+ }
+ return picked;
+}
+function pool(){return decks().flatMap(sampleDeck)}
+function quantities(){
+ return decks().map(({id,label,n,max,preset})=>'<div class="quantity"><label for="qty-'+id+'">'+label+'</label>'+
+  '<div><input id="qty-'+id+'" data-qty="'+id+'" type="number" inputmode="numeric" min="0" max="'+max+'" value="'+n+'" '+(max?'':'disabled')+'><span> / '+max+'</span></div>'+
+  '<div class="presets">'+[['0','Nenhuma'],['half','Metade'],['all','Todas']].map(([v,t])=>btn('qty:'+id+':'+v,t,'','aria-pressed="'+(String(preset)===v)+'" '+(max?'':'disabled'))).join('')+'</div></div>').join('');
+}
+function changeCount(id,value){
+ const d=decks().find(d=>d.id===id);if(!d)return;
+ counts[d.key]=value==='all'||value==='half'?value:Math.max(0,Math.min(d.max,Math.trunc(Number(value))||0));
+ saveRules();
+ const field=$('#qty-'+id);
+ if(field.value===''||field!==document.activeElement||Number(field.value)!==counts[d.key])field.value=decks().find(d=>d.id===id).n;
+ for(const b of field.closest('.quantity').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.go.split(':')[2]===String(counts[d.key])));
+}
+function deckFields(){
+ const periods=[...new Set(all().map(s=>Math.floor(s.year/10)*10))].sort().reverse();
+ const options=[['all','Combinar baralhos'],['base','Brasil'],['original','Seleção inicial • 1 ao vivo'],['mine','Minhas cartas'],['local','Meus áudios']];
+ return '<div class="deckFields"><label>Baralho<select id="source">'+options.map(([v,t])=>'<option value="'+v+'" '+(v===source?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ '<label>Década<select id="period"><option value="">Todas as épocas</option>'+periods.map(d=>'<option '+(+period===d?'selected':'')+' value="'+d+'">Anos '+d+'</option>').join('')+'</select></label></div>'+
+ '<div id="quantities">'+quantities()+'</div><small id="available" role="status"></small>';
+}
+function deckDialog(){
+ dialog('Baralhos','<div class="settings"><p>Escolha quantas cartas de cada baralho entram na próxima partida. O sorteio mantém a proporção de cada época.</p>'+deckFields()+btn('close','Concluir','primary full')+'</div>');
+ available();
 }
 function settings(){
  if(nativeDJ){
@@ -425,32 +491,30 @@ function settings(){
   return;
  }
  const choices=(a,v,list)=>'<div class="segments">'+list.map(i=>btn(a+':'+i,i,i===v?'selected':'','aria-pressed="'+(v===i)+'"')).join('')+'</div>';
- const periods=[...new Set(all().map(s=>Math.floor(s.year/10)*10))].sort().reverse();
  const rules='<div class="rules">'+(game&&!game.done?'<small>Estas regras valem para a próxima partida.</small>':'')+
  '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+'<h3>Meta de cartas por pessoa</h3>'+choices('target',target,[3,5,7,10])+
- '<label>Baralho<select id="source">'+[['all','Estúdio + minhas cartas'],['base','Brasil • 323 de estúdio'],['original','Seleção inicial • 323 com 1 ao vivo'],['mine','Minhas cartas • '+custom.length],['local','Meus áudios • '+files.size]].map(([v,t])=>'<option value="'+v+'" '+(v===source?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
- '<label>Década<select id="period"><option value="">Todas as épocas</option>'+periods.map(d=>'<option '+(+period===d?'selected':'')+' value="'+d+'">Anos '+d+'</option>').join('')+'</select></label>'+
- '<small id="available" role="status"></small></div>';
+ deckFields()+'</div>';
  const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
  const dj=screen==='dj';
  dialog('Configurações','<div class="settings">'+(dj?djSettings():playbackSettings())+
- group('Partida e baralho',rules)+chipSettings()+group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings())+
- (iPhone?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'')+
+ group('Partida e baralho',rules)+chipSettings()+(qrOnly?'':group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings()))+
+ (iPhone&&!qrOnly?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'')+
  btn('close','Concluir','primary full')+'</div>');
  available();
 }
 function available(){
- const count=pool().length,min=num+target-1;
+ const count=countCards(),min=num+target-1;
+ if($('#deckLabel'))$('#deckLabel').textContent=deckLabel();
  const hint=$('#available');
  hint.textContent=count+' carta'+(count===1?' disponível.':'s disponíveis.')+(count<min?' Para a partida, selecione pelo menos '+min+'.':'');
  hint.classList.toggle('warning',count<min);
 }
 function saveRules(){
- save('rules',{num,target,source,period});
+ save('rules',{num,target,source,period,counts});
  available();
 }
 function begin(mode){
- if(pool().length<(mode==='cards'?1:num+target-1)){
+ if(countCards()<(mode==='cards'?1:num+target-1)){
   settings();
   $('.rules').parentElement.open=true;
   $('#available').scrollIntoView({block:'nearest'});
@@ -710,13 +774,26 @@ function timeline(){
   }
   if(i<line.length)html.push(tile(get(line[i]),line[i]===s.id?'win':''));
  }
- $('#line').innerHTML=html.join('');
+ const lineBox=$('#line'),offset=lineBox.scrollTop;
+ lineBox.innerHTML=html.join('');
+ lineBox.scrollTop=offset;
  if(!g.reveal){
   const challengeButton=usesChips()&&g.lines.length>1&&chosen!=null?
    btn('challenge',icon('coin')+(g.bets.length?' Apostas · '+g.bets.length:' Contestar · 1 ficha'),'outline full'):'';
   $('#confirm').innerHTML=challengeButton+btn('reveal',(g.bets.length?'Revelar resultado':'Confirmar posição')+icon('check'),'primary full',chosen==null?'disabled':'');
  }
+ keepPositionVisible();
 }
+function keepPositionVisible(){
+ const box=$('#line'),marked=box?.querySelector('.active,.miss,.win');
+ if(!marked||box.scrollHeight<=box.clientHeight)return;
+ const outer=box.getBoundingClientRect(),item=marked.getBoundingClientRect();
+ if(item.top<outer.top||item.bottom>outer.bottom)
+  box.scrollTop+=item.top-outer.top-(box.clientHeight-item.height)/2;
+}
+window.addEventListener('resize',()=>{
+ if(screen==='round')requestAnimationFrame(keepPositionVisible);
+});
 function next(){
  if(!game.reveal)return;
  if(won()||!game.deck.length){finish();return}
@@ -825,22 +902,27 @@ function stats(){
  return Object.entries(decades).map(([d,n])=>'<div class="stat"><span>'+d+'</span><div><i style="width:'+n/52*100+'%"></i></div><b>'+n+'</b></div>').join('');
 }
 function library(){
- page('library','<div class="row"><h2>Acervo</h2>'+btn('add',icon('plus')+' Nova carta','primary small')+'</div><p>323 cartas de estúdio e uma gravação extra de DVD. Suas cartas e seus áudios ficam só neste navegador.</p><details><summary>Cartas por época</summary><div id="stats">'+stats()+'</div></details>'+
- '<div class="segments">'+[['all','Todas'],['mine','Minhas cartas'],['local','Meus áudios']].map(([v,l])=>btn('tab:'+v,l,tab===v?'selected':'')).join('')+'</div>'+
+ page('library','<div class="row"><h2>Acervo</h2>'+btn('add',icon('plus')+' Nova carta','primary small')+'</div><p>323 brasileiras, 323 internacionais e uma gravação extra de DVD. Suas cartas e seus áudios ficam só neste navegador.</p><details><summary>Cartas por época em cada baralho</summary><div id="stats">'+stats()+'</div></details>'+
+ '<div class="segments tabs">'+[['all','Todas'],['br','Brasil'],['world','Internacionais'],['mine','Minhas cartas'],['local','Meus áudios']].map(([v,l])=>btn('tab:'+v,l,tab===v?'selected':'')).join('')+'</div>'+
  '<input type="search" id="search" placeholder="Buscar por música, artista ou ano" aria-label="Buscar no acervo" value="'+h(query)+'">'+
  '<div class="row"><span id="total"></span>'+btn('batch',icon('music')+' Vincular áudios','text')+'</div><div id="list"></div>'+
  '<p>Referência externa • '+link('Playlist HITSTER Brasil','https://open.spotify.com/playlist/4gW0C5yxuyq5ZbFqjpIg8S')+'</p><p>Seleção independente. Pode haver músicas em comum com o baralho físico.</p>');
  results();
 }
 function results(){
- const items=all().filter(s=>(tab==='all'||(tab==='mine'?custom.includes(s):files.has(s.id)))&&norm(s.title+' '+s.artist+' '+s.year).includes(norm(query))).sort((a,b)=>b.year-a.year);
+ const items=all().filter(s=>(tab==='all'||(tab==='br'?base.includes(s):tab==='world'?world.includes(s):tab==='mine'?custom.includes(s):files.has(s.id)))&&norm(s.title+' '+s.artist+' '+s.year).includes(norm(query))).sort((a,b)=>b.year-a.year);
  $('#total').textContent=items.length+' carta'+(items.length===1?'':'s');
  $('#list').innerHTML=items.map(s=>btn('detail:'+s.id,'<strong>'+s.year+'</strong><div><b>'+h(s.title)+'</b><small>'+h(s.artist)+'</small></div>'+(files.has(s.id)?icon('music'):icon('next')),'tile')).join('')||'<p>Nenhuma carta aqui. Busque outro termo ou adicione uma carta.</p>';
+}
+function chartLink(chart){
+ if(!chart)return '';
+ if(chart==='sp')return link('Spotify Brasil · histórico','https://kworb.net/spotify/country/br_daily_totals.html');
+ return link('Mais Tocadas · '+(chart==='flashback'?'Flashback':chart),'https://maistocadas.mus.br/'+chart+'/');
 }
 function detail(id){
  const s=get(id);if(!s)return;
  dialog('Gravação',(isDVD(s)?'<p class="warning">Gravação de DVD. Disponível na seleção inicial.</p>':'')+'<h3>'+s.year+' • '+h(s.title)+'</h3><p>'+h(s.artist)+'</p>'+(s.album?'<p>Disco no YouTube Music<br><b>'+h(s.ytAlbum||s.album)+'</b><br>Disco na Deezer<br><b>'+h(s.album)+'</b><br>ISRC '+h(s.isrc)+'</p>':'')+
- '<div class="links">'+urls(s).map(v=>link(...v)).join('')+'</div>'+
+ '<div class="links">'+chartLink(s.chart)+(qrOnly?'':urls(s).map(v=>link(...v)).join(''))+'</div>'+
  (screen==='library'?'<label>'+(files.has(id)?'Trocar':'Vincular')+' arquivo de áudio<input type="file" accept="audio/*" id="attach" data-id="'+id+'"></label>'+
  (files.has(id)?btn('unlink:'+id,'Desvincular áudio','text full'):'')+(custom.includes(s)?btn('delete:'+id,'Excluir carta','text full'):''):''));
 }
@@ -923,15 +1005,20 @@ document.addEventListener('change',async e=>{
   }
  }
  if(el.id==='photo')readPhoto(el.files[0]);
- if(el.id==='period'){period=el.value;saveRules()}
- if(el.id==='source'){source=el.value;saveRules()}
+ if(el.id==='period'||el.id==='source'){
+  if(el.id==='period')period=el.value;else source=el.value;
+  $('#quantities').innerHTML=quantities();saveRules();
+ }
+ if(el.dataset.qty)changeCount(el.dataset.qty,el.value);
  if(el.id==='attach'&&el.files.length){
  if(/\b(ao vivo|live|en vivo|remix|acustico|unplugged)\b/.test(norm(el.files[0].name))){notice('Escolha a gravação original de estúdio.');el.value='';return}
  try{await attach(el.dataset.id,el.files[0]);results();detail(el.dataset.id);notice('Áudio vinculado.')}catch{notice('Não foi possível salvar. Confira o espaço disponível.')}
  }
  if(el.id==='bulk'&&el.files.length)bulk(el.files);
 });
-document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
+document.addEventListener('input',e=>{
+ if(e.target.dataset.qty&&e.target.value!=='')changeCount(e.target.dataset.qty,e.target.value);
+ if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('click',async e=>{
  if(e.target.id==='photo')prepareDJ();
  const el=e.target.closest('[data-go]');if(!el||el.disabled||!allowed())return;
@@ -939,6 +1026,11 @@ document.addEventListener('click',async e=>{
  switch(action){
  case 'close':modal.close();break;
  case 'settings':settings();break;
+ case 'decks':deckDialog();break;
+ case 'qty':changeCount(arg,slot==='0'?0:slot);break;
+ case 'installation':
+  if(modal.open)modal.close();
+  stopCamera();stop();window.scrollTo(0,0);onboarding();break;
  case 'home':home();break;
  case 'library':query='';tab='all';library();break;
  case 'tab':tab=arg;query='';library();break;
@@ -1018,7 +1110,7 @@ function restoreReturn(){
  chosen=pending.slot;round();return true;
 }
 function enterGame(){
- if(!allowed()){onboarding();return}
+ if(!allowed()||(qrOnly&&['#dj','#atalho'].includes(location.hash))){onboarding();return}
  if(shortcutOn()&&restoreReturn())return;
  if(nativeDJ||location.hash==='#dj')djHome();
  else{home();if(location.hash==='#atalho')shortcutHelp()}
