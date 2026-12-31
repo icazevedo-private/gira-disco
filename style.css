@@ -132,3 +132,14 @@ input[type=file]{font-size:14px;overflow:hidden}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 details{margin-bottom:18px;color:var(--light);font-size:15px}summary{cursor:pointer;color:var(--lilac);font-weight:700}
 #stats{margin:14px 0 22px}.stat{display:grid;grid-template-columns:90px 1fr 24px;gap:13px;align-items:center;margin:6px 0}.stat div{background:#ffffff10;border-radius:6px}.stat i{display:block;background:var(--yellow);height:8px;border-radius:6px}.stat:last-child i{background:var(--orange)}
+/* Controles de áudio e QR em telas estreitas */
+h1{letter-spacing:-.067em}h1 em:after{bottom:-10%}
+.media .btn.primary:hover{background:var(--orange);filter:brightness(1.08)}
+.clipbar{display:flex;gap:9px;justify-content:center;align-items:center;color:var(--lilac)}
+.clipbar .text,.player .text.shortcut{margin:0;font-size:14px}
+.player .text.shortcut{color:var(--light);text-decoration:underline;text-underline-offset:3px}
+.services{flex-wrap:wrap}.services button{flex:auto;padding:5px 9px;font-size:14px}
+dialog ol{padding-left:20px;font-size:16px}dialog li{margin:10px 0}
+dialog .small{white-space:normal}dialog .center{margin:10px auto}
+#code{max-width:min(240px,32svh)}
+@media(max-width:780px){.clipbar .text,.player .text.shortcut{min-height:40px}.player .media{margin-bottom:0}.mystery{width:96px}}

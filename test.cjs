@@ -4,13 +4,36 @@ const {window:w}=new JSDOM(read('index.html'),{url:'https://icazevedo-private.gi
 w.indexedDB=indexedDB;w.scrollTo=()=>{};w.matchMedia=()=>({matches:true});w.HTMLElement.prototype.scrollIntoView=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
-let started=0;w.AudioContext=class {state='running';async resume(){}async decodeAudioData(){return {}}createBufferSource(){return {start:()=>started++,connect(){},stop(){}}}};
+let started=0, lastStart;w.AudioContext=class {state='running';async resume(){}async decodeAudioData(){return {duration:142.5}}createBufferSource(){return {start:(...args)=>{started++;lastStart=args},connect(){},stop(){}}}};
 w.DeviceOrientationEvent=class{static async requestPermission(){return 'granted'}};w.isSecureContext=true;
 w.addEventListener('error',e=>{throw e.error})
-const run=s=>w.eval(s);run(['songs.js','qr.js','app.js'].map(read).join('\n;\n')+';window.api={base,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
+const run=s=>w.eval(s);run(['songs.js','qr.js','app.js'].map(read).join('\n;\n')+';window.api={base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const b=api.base,ids=b.map(s=>s.id);
 assert.equal(b.length,323);
+assert.equal(api.original.length,323);assert.equal(api.catalog.length,324);
+assert.equal(new Set(api.catalog.map(x=>x.yt)).size,324);
+assert.equal(api.original[301].title,'Baby Me Atende');
+assert(!b.includes(api.original[301]));assert(b.some(x=>x.title==='A Queda'));
+for(const x of api.catalog){
+ assert.match(x.yt,/^[0-9A-Za-z_-]{11}$/);assert(x.seconds>30&&x.ytAlbum);
+ if(b.includes(x))assert(!/\b(ao vivo|en vivo|live|acústico|acustico|remix|unplugged)\b/i.test(x.ytAlbum));
+ for(const seed of [0,.00001,.3,.77,.999999]){
+  const links=api.urls(x,seed),point=api.startPoint(x.seconds,seed);
+  const music=new URL(links[0][1]);assert.equal(music.hostname,'music.youtube.com');
+  assert.equal(music.searchParams.get('v'),x.yt);
+  assert.equal(Number(music.searchParams.get('t')),point);
+  assert(!music.searchParams.has('end'));
+  assert.equal(links[1][1],'https://www.deezer.com/track/'+x.dz);
+  assert.equal(links[2][1],'https://www.youtube.com/watch?v='+x.yt+(point?'&t='+point+'s':''));
+  assert(point>=0&&point+10<=x.seconds);
+  if(seed)assert(point>=15&&point<=x.seconds-25);
+  const shortcut=new URL(api.shortcutUrl(music.href));
+  assert.equal(shortcut.searchParams.get('text'),music.href);
+ }
+}
+assert.equal(api.startPoint(8,.7),0);
+console.log('Studio and original editions, timestamps and iOS links OK');
 for(const p of ['dz','isrc'])assert.equal(new Set(b.map(x=>x[p])).size,323);
 assert.equal(new Set(b.map(x=>x.artist+x.title)).size,323);
 const counts={};for(const s of b){let k=s.year<1950?1940:Math.floor(s.year/10)*10;counts[k]=(counts[k]||0)+1;assert(!/\b(ao vivo|en vivo|live|concerto|acústico|remix|unplugged)\b/i.test(s.title+' '+s.album))}
@@ -23,7 +46,16 @@ console.log('catalog OK, 7752 interval tests OK')
 async function main(){
  await wait(50);click('new');click('num:2');click('target:3');click('start');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
- click('qr');assert(w.document.querySelector('#code svg'));click('close');click('open');assert(w.document.querySelector('dialog a'));click('close');click('skip');assert.equal(g.deck.length,319);
+ const primary=()=>w.document.querySelector('.media a.primary').href;
+ const first=primary();assert(first.includes('music.youtube.com/watch?v=')&&first.includes('&t='));
+ click('home');click('resume');assert.equal(primary(),first);
+ click('reroll');assert.notEqual(primary(),first);
+ click('begin');assert(!primary().includes('&t='));click('begin');
+ const before=primary();click('shortcut');click('toggleShort');
+ assert.equal(new URL(primary()).searchParams.get('text'),before);
+ click('shortcut');click('toggleShort');assert.equal(primary(),before);
+ click('qr');assert(w.document.querySelector('#code svg'));assert.equal(w.document.querySelector('dialog a').href,before);
+ click('service:1');assert(w.document.querySelector('dialog a').href.includes('deezer.com/track/'));click('clock');assert(w.document.querySelector('[data-go="clock"]').disabled);click('close');click('open');assert(w.document.querySelector('dialog a'));click('close');click('skip');assert.equal(g.deck.length,319);
  click('home');click('resume');assert(!w.document.querySelector('.answer'));
  let loops=0;
  while(!g.done&&loops++<10){
@@ -33,17 +65,17 @@ async function main(){
  const hit=api.valid(line,n,api.get(g.card).year);
  click('slot:'+n);click('reveal');assert(g.reveal);assert.equal(g.hit,hit);assert(w.document.querySelector('.answer'));click('next')
  }
- assert(g.done);assert(w.document.querySelector('.finish'));click('home');click('library');assert.equal(w.document.querySelectorAll('#list button').length,323);
+ assert(g.done);assert(w.document.querySelector('.finish'));click('home');click('library');assert.equal(w.document.querySelectorAll('#list button').length,324);
  click('add');const form=w.document.querySelector('form');
  for(const [name,value] of Object.entries({year:2021,artist:'Exemplo',title:'<teste>',url:'https://music.youtube.com/watch?v=12345678901'}))form.elements[name].value=value;
  form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(w.document.querySelectorAll('#list button').length,1);assert(w.document.querySelector('#list').textContent.includes('<teste>'));
  click('home');click('cards');click('start');g=api.game();
  api.check(g.card);api.mock();click('home');click('resume');click('flip');await wait(10);
  const tilt=(beta)=>w.dispatchEvent(Object.assign(new w.Event('deviceorientation'),{beta,gamma:0}));
- tilt(175);tilt(30);await wait(470);assert.equal(started,0);tilt(175);await wait(500);assert.equal(started,1);click('pause');click('flip');click('count');await wait(3200);assert.equal(started,2);
+ tilt(175);tilt(30);await wait(470);assert.equal(started,0);tilt(175);await wait(500);assert.equal(started,1);assert.equal(lastStart[2],10);assert(lastStart[1]>0);click('pause');click('flip');click('count');await wait(3200);assert.equal(started,2);
  click('reveal');click('next');assert.equal(g.deck.length,322);click('home');click('resume');console.log('UI, persistence, multiplayer, cards, file sensor & countdown mocks OK');
  let checks=0;
- for(const s of b)for(const [,url] of api.urls(s)){
+ for(const s of api.catalog)for(const [,url] of api.urls(s,.43)){
  const q=w.qrcode(0,'M');q.addData(url);q.make();let size=(q.getModuleCount()+8)*4;
  const image=new Uint8ClampedArray(size*size*4).fill(255);
  for(let y=16;y<size-16;y++)for(let x=16;x<size-16;x++){if(q.isDark((y>>2)-4,(x>>2)-4))image.fill(0,(y*size+x)*4,(y*size+x)*4+3)}
