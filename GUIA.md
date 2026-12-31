@@ -4,25 +4,27 @@
 
 Jogo de linha do tempo da música brasileira para uma a seis pessoas ou equipes. **Só cartas** também funciona com uma linha do tempo na mesa.
 
+## Primeira vez no iPhone
+
+1. Abra [Gira Disco](https://icazevedo-private.github.io/gira-disco/) no Safari. Em **Compartilhar → Adicionar à Tela de Início**, mantenha **Abrir como App da Web** ativado. Abra pelo ícone do jogo.
+2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2015s.shortcut?v=7), abra em **Arquivos → Downloads** e adicione **Gira Disco 15s** sem renomear.
+3. Toque em **Ver código no Atalhos**. Memorize os quatro dígitos e permita abrir o Gira Disco. Digite o código no jogo e toque em **Ativar e jogar**.
+
+Cada iPhone precisa dessa configuração. O código exibido pelo atalho sem entrada serve para orientar a instalação. Fica salvo localmente que a etapa foi concluída. O site não consegue consultar os atalhos instalados. Em Android, iPad e computador, jogue diretamente pelo navegador.
+
+Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 15 segundos, envia **Pausar** à mídia ativa e chama `webapp://icazevedo-private.github.io/gira-disco/`. Permissões, anúncios e carregamento podem encurtar o trecho ouvido. Se o iOS não retornar sozinho, use o ícone na Tela de Início. Mesmo se o processo for recarregado em até cinco minutos, o jogo tenta restaurar a carta ou a leitura do DJ sem iniciar a música de novo.
+
+Em outros aparelhos, a pausa em apps externos é manual. O jogo pode abrir sem internet após o primeiro carregamento completo. O streaming e a instalação do atalho precisam de conexão.
+
 ## Como ouvir
 
 **Virar para abrir** vem ligado em Nova partida e Só cartas. Selecione o player preferido e permita o acesso ao movimento ao começar, se solicitado. A preferência fica salva no navegador. Quando surgir uma carta, mantenha a tela ligada, olhe para ela e vire o celular com a tela para baixo por cerca de meio segundo. Se o navegador pedir outra interação ou o sensor estiver indisponível, toque no botão da faixa.
 
-Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Em **Opções**, você pode mudar o player, configurar a pausa, desativar o gesto ou iniciar a contagem de 3 segundos. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
+Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Em **Opções**, você pode mudar o player, consultar as instruções de pausa, desativar o gesto ou iniciar a contagem de 3 segundos. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
 
 - O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
-- **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 10 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
-- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, vire a tela para baixo, toque em **Ouvir agora** ou use a contagem. O jogo toca 10 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
-
-## Pausa em apps externos
-
-1. No iPhone que vai tocar a música, [baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2010s.shortcut?v=6). Com dois celulares, configure só o do DJ.
-2. Abra o arquivo em **Arquivos → Downloads** e adicione **Gira Disco 10s** sem renomear.
-3. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=6#atalho) no mesmo navegador que vai usar para jogar e toque em **Já instalei • Ativar**.
-
-O atalho assinado via Shortcuty abre a URL recebida, aguarda 10 segundos e envia **Pausar** à mídia ativa do aparelho. Anúncios, permissões e carregamento podem reduzir a duração ouvida. O navegador não confirma a pausa. Os QR codes contêm links das faixas. Use o leitor do modo DJ para acionar o atalho.
-
-No Android e em outros aparelhos, a pausa em apps externos é manual. Para um trecho de até 10 s controlado pelo jogo, use o baralho **Meus áudios**.
+- **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 15 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
+- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, vire a tela para baixo, toque em **Ouvir agora** ou use a contagem. O jogo toca 15 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 
 ## Acervo e datas
 
@@ -42,7 +44,7 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ
 
-No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=6#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+No celular que toca a música, abra **Modo DJ** no Gira Disco. Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
 
 O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
 

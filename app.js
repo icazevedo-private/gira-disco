@@ -39,7 +39,7 @@ const isDVD=s=>s.dz===1243010562;
 const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
 let custom=read('personal',[]), game=read('game',null), screen, mode, num, target, source, chosen, period, query='', tab='all', files=new Set();
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
-const CLIP=10;
+const CLIP=15;
 function startPoint(seconds,seed){
  if(!Number.isFinite(seconds)||seconds<=CLIP||!seed)return 0;
  const pad=Math.min(15,Math.floor((seconds-CLIP)/4));
@@ -57,43 +57,66 @@ function urls(s,seed=0){
  if(s.am)links.push(['Apple Music','https://music.apple.com/br/song/'+s.am]);
  return links;
 }
+const iPhone=/iPhone/i.test(navigator.userAgent);
+const installed=navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;
+const shortcutName='Gira Disco '+CLIP+'s';
+const shortcutFile=shortcutName+'.shortcut';
+const runShortcut='shortcuts://run-shortcut?name='+encodeURIComponent(shortcutName);
+const shortcutOn=()=>iPhone&&installed&&read('configured',null)===shortcutName;
+const allowed=()=>!iPhone||shortcutOn();
 function shortcutUrl(url){
- return 'shortcuts://run-shortcut?name=Gira%20Disco%2010s&input=text&text='+encodeURIComponent(url)
+ return runShortcut+'&input=text&text='+encodeURIComponent(url)
 }
 function jump(url,label,cls='primary full'){
  return '<a class="btn '+cls+'" href="'+h(url)+'" rel="noreferrer">'+icon('play')+label+'</a>'
 }
-const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const android=/Android/i.test(navigator.userAgent);
-const shortcutOn=()=>appleMobile&&read('clockShortcut',false)===true;
 const playLink=url=>shortcutOn()?shortcutUrl(url):url;
+const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'?v=7" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>';
+const pauseInfo='O atalho abre a faixa, aguarda 15 segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
 function timingCard(inSetup=false){
- if(inSetup&&source==='local')return '<small class="localNote">O jogo corta os áudios locais em 10 s. Não precisa de atalho.</small>';
- const title=shortcutOn()?'Atalho do iPhone ativado':android?'Pausa manual no Android':'Configure a pausa no iPhone';
- const detail=shortcutOn()?'O atalho pausa a mídia ativa após 10 s.':android?'Com um player externo, o DJ pausa a música.':'Atalho essencial para a pausa automática em apps de música.';
- return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">10 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
+ if(inSetup&&source==='local')return '<small class="localNote">O jogo toca até 15 s de cada arquivo.</small>';
+ const title=shortcutOn()?'Pausa automática ativada':'Pausa manual'+(/Android/i.test(navigator.userAgent)?' no Android':'');
+ const detail=shortcutOn()?'O atalho pausa a faixa e volta ao jogo.':'Com um player externo, o DJ pausa a música.';
+ return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">15 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
 }
 let returnToSetup=false;
 function shortcutHelp(setup=false){
  returnToSetup=setup;
- const on=shortcutOn();
- const iphone='<p>O atalho <b>Gira Disco 10s</b> é essencial para a pausa automática no iPhone que toca a música. Com dois celulares, configure só o do DJ.</p>'+
- '<a class="btn full install" href="Gira%20Disco%2010s.shortcut?v=6" download="Gira Disco 10s.shortcut">'+icon('download')+'Baixar atalho para iPhone</a>'+
- '<ol class="steps"><li>Abra o arquivo em <b>Arquivos → Downloads</b>. Toque em <b>Adicionar Atalho</b> e mantenha o nome <b>Gira Disco 10s</b>.</li>'+
- '<li>Volte aqui e ative o atalho. Se o iPhone pedir, permita a abertura do player.</li></ol>'+
- '<small class="caution">O atalho abre a faixa, aguarda 10 segundos e pausa a mídia ativa. O carregamento pode reduzir o tempo ouvido.</small>'+
- (appleMobile?btn('toggleShort',on?'Desativar atalho':'Já instalei • Ativar',on?'outline full':'primary full'):'<p>Abra esta página no iPhone para ativar o atalho.</p>');
- const manual='<p>Ao abrir o YouTube Music ou outro app, o DJ precisa pausar a música. Com dois celulares, toque em <b>Marcar 10 s</b> na tela do QR quando o som começar. O aviso indica quando pausar.</p><p>Para o jogo parar sozinho, vincule seus arquivos em <b>Acervo → Vincular áudios</b> e escolha o baralho <b>Meus áudios</b>.</p>';
- dialog(android?'Pausa no Android':'Pausa de 10 segundos',(android?manual+'<details><summary>Se o DJ usar iPhone</summary>'+iphone+'</details>':iphone+'<details><summary>Android ou pausa manual</summary>'+manual+'</details>')+
- btn('close',setup?'Voltar à partida':'Voltar','text full'));
+ const iphone='<p>'+pauseInfo+'</p><p>Se o iPhone pedir, permita que o atalho abra o player e o Gira Disco. Se o jogo não voltar, toque no ícone da Tela de Início.</p>'+downloadShortcut;
+ const manual='<p>Ao abrir o YouTube Music ou outro app, o DJ precisa pausar a música. Com dois celulares, toque em <b>Marcar 15 s</b> na tela do QR quando o som começar. O aviso indica quando pausar.</p><p>Para o jogo parar sozinho, vincule seus arquivos em <b>Acervo → Vincular áudios</b> e escolha o baralho <b>Meus áudios</b>.</p>';
+ dialog('Pausa de 15 segundos',(iPhone?iphone:manual)+btn('close',setup?'Voltar à partida':'Voltar','text full'));
 }
-function setShortcut(){
- if(!appleMobile||!save('clockShortcut',!shortcutOn()))return;
- if(returnToSetup){returnToSetup=false;home();options();return}
- if(screen==='dj'){const card=djCard;djHome();if(card)djResult(card)}
- else if(screen==='round')round();
- else home();
+function onboarding(){
+ screen='onboarding';
+ $('header').innerHTML='<div class="brand"><img src="disco.svg" width="34" height="34" alt=""> Gira Disco</div><span class="progress">'+(installed?'2':'1')+' de 2</span>';
+ main.className='onboarding';
+ const share='<svg aria-hidden="true" class="icon share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M8 9H4v13h16V9h-4M12 15V2m-4 4 4-4 4 4"/></svg>';
+ if(!installed){
+  main.innerHTML=art+'<div class="tag"><i></i> NO IPHONE</div><h1>Adicione à<br><em>Tela de Início</em></h1>'+
+  '<p>Abra o jogo pelo ícone para voltar à mesma carta depois de ouvir a música.</p>'+
+  '<ol><li>Abra esta página no <b>Safari</b> e toque em '+share+' <b>Compartilhar</b>. Se precisar, toque em <b>•••</b> primeiro.</li>'+
+  '<li>Escolha <b>Adicionar à Tela de Início</b>. Mantenha <b>Abrir como App da Web</b> ativado e toque em <b>Adicionar</b>.</li>'+
+  '<li>Toque no ícone <b>Gira Disco</b> na Tela de Início para configurar a pausa.</li></ol>'+
+  '<a class="btn outline full" href="webapp://icazevedo-private.github.io/gira-disco/">Abrir app instalado '+icon('out')+'</a>'+
+  '<details><summary>Baixar o atalho pelo Safari</summary>'+downloadShortcut+'</details>';
+  return;
+ }
+ main.innerHTML='<div class="tag"><i></i> PAUSA AUTOMÁTICA</div><h1>Ouça por <em>15 s</em></h1>'+
+  '<p>Configure o atalho uma vez. Ele pausa a música e abre o jogo de novo.</p>'+
+  '<ol><li>Baixe o arquivo e abra em <b>Arquivos → Downloads</b>. Toque em <b>Adicionar Atalho</b> e mantenha o nome <b>'+shortcutName+'</b>.'+downloadShortcut+'</li>'+
+  '<li>Execute o atalho e anote o código de quatro dígitos. Permita abrir o Gira Disco.'+
+  '<a class="btn outline full" href="'+runShortcut+'">'+icon('play')+'Ver código no Atalhos</a></li></ol>'+
+  '<form id="activation"><label for="pin">Código do atalho</label><div><input id="pin" type="text" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="••••" aria-describedby="activationError"><button class="primary" type="submit">Ativar e jogar</button></div><small id="activationError" role="alert"></small></form>'+
+  '<details><summary>Precisa de ajuda?</summary><p>Se o download não aparecer, abra o site no Safari e toque em “Baixar o atalho pelo Safari”. Você também pode executar <b>'+shortcutName+'</b> diretamente no app Atalhos. Se a volta não for automática, use o ícone do Gira Disco.</p></details>';
+ $('#activation').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('#pin').value.trim()!=='4275'){
+   $('#activationError').textContent='Código incorreto. Confira os quatro dígitos no Atalhos.';
+   $('#pin').select();return;
+  }
+  if(save('configured',shortcutName))enterGame();
+ });
 }
 // Match the scanned link against the deck. Only catalog destinations can auto-open.
 const djIndex=new Map();
@@ -293,8 +316,8 @@ document.addEventListener('click',e=>{
 function controls(s){
  const local=files.has(s.id),[name,url]=preferredLink(s);
  const go=local?btn('play',icon('play')+' Ouvir agora','primary full'):
-  jump(playLink(url),name+(shortcutOn()?' • 10 s':''));
- const guide=local?'Trecho de até 10 s do seu arquivo.':shortcutOn()?'O atalho aguarda 10 s antes de pausar.':'Só o DJ deve olhar a tela do player.';
+  jump(playLink(url),name+(shortcutOn()?' • 15 s':''));
+ const guide=local?'Trecho de até 15 s do seu arquivo.':shortcutOn()?'O atalho aguarda 15 s antes de pausar.':'Só o DJ deve olhar a tela do player.';
  return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guide+'</p>'+
  '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+btn('open',icon('out')+' Opções','small')+'</div>';
 }
@@ -307,6 +330,7 @@ function header(){
  '<nav>'+(screen==='home'?btn('library',icon('book')+'Acervo','plain'):btn('home',icon('back')+' Início','plain'))+btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+'</nav>';
 }
 function page(name,html){
+ if(shortcutOn()&&read('return',null))save('return',null);
  stopCamera();stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
  window.scrollTo(0,0);
 }
@@ -318,7 +342,7 @@ function home(){
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone que toca a música, instale e ative o atalho antes da partida. No Android, pause manualmente ao usar um app de música. Para ouvir 10 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após 15 segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
 function setup(m){
@@ -413,23 +437,23 @@ function celebrate(){
 }
 function openMedia(qr=false,index=0){
  const links=urls(get(game.card),game.seed),[label,url]=links[index];
- dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Passe o celular ao DJ e volte ao jogo depois de iniciar a faixa.</p>')+
+ dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Só o DJ deve olhar a tela do player.</p>')+
  (qr&&links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
- '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • 10 s','small'):link(name,u)).join(''))+'</div>'+
+ '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • 15 s','small'):link(name,u)).join(''))+'</div>'+
  (!qr?flipOptions(files.has(game.card))+
  btn('flip',icon('flip')+' Usar contagem de 3 s','outline full')+
  (files.has(game.card)?'':timingCard()):'')+
- (qr?btn('clock','Marcar 10 s','outline full')+'<small class="center">Inicie junto com o DJ. O aviso não pausa o outro aparelho.</small>':''));
+ (qr?btn('clock','Marcar 15 s','outline full')+'<small class="center">Inicie junto com o DJ. O aviso não pausa o outro aparelho.</small>':''));
  if(qr){
  const code=qrcode(0,'M');code.addData(url);code.make();
  $('#code').innerHTML=code.createSvgTag({cellSize:6,margin:24,scalable:true});
  }
 }
 let db,ctx,player,interval,job=0,prepared;
-function markTen(el){
+function markClip(el){
  disarm();
- const end=performance.now()+10000;
- el.disabled=true;el.textContent='10 s';
+ const end=performance.now()+CLIP*1000;
+ el.disabled=true;el.textContent='15 s';
  try{
   ctx??=new (window.AudioContext||window.webkitAudioContext)();
   ctx.resume().catch(()=>{});
@@ -438,7 +462,7 @@ function markTen(el){
   const left=Math.ceil((end-performance.now())/1000);
   if(!el.isConnected||!modal.open){disarm();return}
   if(left>0){el.textContent=left+' s';return}
-  disarm();el.textContent='Tempo! Marcar mais 10 s';el.disabled=false;
+  disarm();el.textContent='Tempo! Marcar mais 15 s';el.disabled=false;
   if(ctx?.state==='running'){
    const beep=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
    beep.frequency.value=880;gain.gain.setValueAtTime(.11,now);gain.gain.exponentialRampToValueAtTime(.001,now+.26);
@@ -604,7 +628,7 @@ document.addEventListener('change',async e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
 document.addEventListener('click',async e=>{
- const el=e.target.closest('[data-go]');if(!el||el.disabled)return;
+ const el=e.target.closest('[data-go]');if(!el||el.disabled||!allowed())return;
  const [action,arg]=el.dataset.go.split(':');
  switch(action){
  case 'close':if(returnToSetup){returnToSetup=false;options();break}if($('#hint')){stop();modal.close();autoListen()}else modal.close();break;
@@ -626,9 +650,9 @@ document.addEventListener('click',async e=>{
  case 'next':next();break;
  case 'reveal':reveal();break;
  case 'qr':openMedia(true);break;
- case 'clock':markTen(el);break;
+ case 'clock':markClip(el);break;
  case 'shortcut':if($('#lens'))djHome();shortcutHelp(arg==='setup');break;
- case 'toggleShort':setShortcut();break;
+
  case 'dj':djHome();break;
  case 'scan':scan();break;
  case 'scanExit':djHome();break;
@@ -656,5 +680,42 @@ document.addEventListener('click',async e=>{
  batch=[];tab='local';query='';library();break;
  }
 });
-if(location.hash==='#dj')djHome();else{home();if(location.hash==='#atalho')shortcutHelp()}
+// webapp:// reopens the installation's start URL. Recover the current turn
+// even when iOS discarded the process while the streaming app was active.
+function restoreReturn(){
+ const pending=read('return',null);
+ if(!pending)return false;
+ save('return',null);
+ if(Date.now()-pending.at>5*60*1000)return false;
+ if(pending.screen==='dj'){
+  const card=decodeCard(pending.url);
+  if(!card?.known)return false;
+  djHome();djResult(card);return true;
+ }
+ if(pending.screen!=='round'||!game||game.done||game.reveal||game.card!==pending.id||game.seed!==pending.seed||!get(game.card))return false;
+ chosen=pending.slot;round();return true;
+}
+function enterGame(){
+ if(!allowed()){onboarding();return}
+ if(shortcutOn()&&restoreReturn())return;
+ if(location.hash==='#dj')djHome();
+ else{home();if(location.hash==='#atalho')shortcutHelp()}
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="shortcuts:"]');
+ if(!a||!shortcutOn())return;
+ const at=Date.now();
+ if(screen==='round')save('return',{at,screen,id:game.card,seed:game.seed,slot:chosen});
+ if(screen==='dj'&&djCard?.known)save('return',{at,screen,url:djCard.links[0][1]});
+},true);
+function foreground(){
+ if(document.hidden||!shortcutOn()||!read('return',null))return;
+ save('return',null);
+ if(screen==='round'&&modal.open)modal.close();
+}
+document.addEventListener('visibilitychange',foreground);
+window.addEventListener('pageshow',foreground);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>notice('Sem acesso offline. Tente abrir de novo com internet.'));
+enterGame();
+
 connect().then(()=>storeFiles('getAllKeys')).then(ids=>{files=new Set(ids);if(screen==='library')results()}).catch(()=>notice('Armazenamento local de áudio indisponível.'));
