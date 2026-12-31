@@ -7,12 +7,12 @@ Jogo de linha do tempo da música brasileira para uma a seis pessoas ou equipes.
 ## Primeira vez no iPhone
 
 1. Abra [Gira Disco](https://icazevedo-private.github.io/gira-disco/) no Safari. Em **Compartilhar → Adicionar à Tela de Início**, mantenha **Abrir como App da Web** ativado. Abra pelo ícone do jogo.
-2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2015s.shortcut), abra em **Arquivos → Downloads** e adicione **Gira Disco 15s** sem renomear. Se o nome terminar em `.html`, [baixe o ZIP](https://icazevedo-private.github.io/gira-disco/Gira-Disco-15s.zip) e toque nele em **Arquivos** para extrair o atalho.
+2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2030s.shortcut), abra em **Arquivos → Downloads** e adicione **Gira Disco 30s** sem renomear. Se o nome terminar em `.html`, [baixe o ZIP](https://icazevedo-private.github.io/gira-disco/Gira-Disco-30s.zip) e toque nele em **Arquivos** para extrair o atalho.
 3. Toque em **Ver código no Atalhos**. Memorize os quatro dígitos e permita abrir o Gira Disco. Digite o código no jogo e toque em **Ativar e jogar**.
 
 Cada iPhone precisa dessa configuração. O código exibido pelo atalho sem entrada serve para orientar a instalação. Fica salvo localmente que a etapa foi concluída. O site não consegue consultar os atalhos instalados. Em Android, iPad e computador, jogue diretamente pelo navegador.
 
-Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 15 segundos, envia **Pausar** à mídia ativa e chama `webapp://icazevedo-private.github.io/gira-disco/`. Permissões, anúncios e carregamento podem encurtar o trecho ouvido. Se o iOS não retornar sozinho, use o ícone na Tela de Início. Mesmo se o processo for recarregado em até cinco minutos, o jogo tenta restaurar a carta ou a leitura do DJ sem iniciar a música de novo.
+Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 30 segundos, envia **Pausar** à mídia ativa e chama `webapp://icazevedo-private.github.io/gira-disco/`. Permissões, anúncios e carregamento podem encurtar o trecho ouvido. Se o iOS não retornar sozinho, use o ícone na Tela de Início. Mesmo se o processo for recarregado em até cinco minutos, o jogo tenta restaurar a carta ou a leitura do DJ sem iniciar a música de novo.
 
 Em outros aparelhos, a pausa em apps externos é manual. O jogo pode abrir sem internet após o primeiro carregamento completo. O streaming e a instalação do atalho precisam de conexão.
 

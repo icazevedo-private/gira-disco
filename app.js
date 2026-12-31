@@ -39,11 +39,11 @@ const isDVD=s=>s.dz===1243010562;
 const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
 let custom=read('personal',[]), game=read('game',null), screen, mode, num, target, source, chosen, period, query='', tab='all', files=new Set();
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
-const CLIP=15;
-function startPoint(seconds,seed){
- if(!Number.isFinite(seconds)||seconds<=CLIP||!seed)return 0;
- const pad=Math.min(15,Math.floor((seconds-CLIP)/4));
- const last=Math.max(pad,Math.floor(seconds-CLIP-pad));
+const CLIP=15, SHORTCUT_SECONDS=30;
+function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
+ if(!Number.isFinite(seconds)||seconds<=duration||!seed)return 0;
+ const pad=Math.min(15,Math.floor((seconds-duration)/4));
+ const last=Math.max(pad,Math.floor(seconds-duration-pad));
  return pad+Math.floor(seed*(last-pad+1));
 }
 function roll(){return Math.random()||0.5}
@@ -59,7 +59,7 @@ function urls(s,seed=0){
 }
 const iPhone=/iPhone/i.test(navigator.userAgent);
 const installed=navigator.standalone===true||window.matchMedia?.('(display-mode: standalone)').matches===true;
-const shortcutName='Gira Disco '+CLIP+'s';
+const shortcutName='Gira Disco '+SHORTCUT_SECONDS+'s';
 const shortcutFile=shortcutName+'.shortcut';
 const runShortcut='shortcuts://run-shortcut?name='+encodeURIComponent(shortcutName);
 const shortcutOn=()=>iPhone&&installed&&read('configured',null)===shortcutName;
@@ -73,21 +73,21 @@ function jump(url,label,cls='primary full'){
 const playLink=url=>shortcutOn()?shortcutUrl(url):url;
 const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>'+
  '<details><summary>O arquivo veio com .html?</summary><p>Baixe o ZIP e toque nele em <b>Arquivos → Downloads</b>. Abra <b>'+shortcutFile+'</b> e toque em <b>Adicionar Atalho</b>.</p>'+
- '<a class="btn outline full" href="Gira-Disco-15s.zip" download="Gira-Disco-15s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
-const pauseInfo='O atalho abre a faixa, aguarda 15 segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
+ '<a class="btn outline full" href="Gira-Disco-30s.zip" download="Gira-Disco-30s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
+const pauseInfo='O atalho abre a faixa, aguarda '+SHORTCUT_SECONDS+' segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
 function timingCard(inSetup=false){
  if(inSetup&&source==='local')return '<small class="localNote">O jogo toca até 15 s de cada arquivo.</small>';
  const title=shortcutOn()?'Pausa automática ativada':'Pausa manual'+(/Android/i.test(navigator.userAgent)?' no Android':'');
  const detail=shortcutOn()?'O atalho pausa a faixa e tenta voltar ao jogo.':'Com um player externo, o DJ pausa a música.';
- return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">15 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
+ return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">'+(shortcutOn()?SHORTCUT_SECONDS:CLIP)+' s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
 }
 let returnToSetup=false;
 function shortcutHelp(setup=false){
  returnToSetup=setup;
  const iphone='<p>'+pauseInfo+'</p><p>Se o iPhone pedir, permita que o atalho abra o player e o Gira Disco. Se o jogo não voltar, toque no ícone da Tela de Início.</p>'+downloadShortcut;
  const manual='<p>Ao abrir o YouTube Music ou outro app, o DJ precisa pausar a música. Com dois celulares, toque em <b>Marcar 15 s</b> na tela do QR quando o som começar. O aviso indica quando pausar.</p><p>Para o jogo parar sozinho, vincule seus arquivos em <b>Acervo → Vincular áudios</b> e escolha o baralho <b>Meus áudios</b>.</p>';
- dialog('Pausa de 15 segundos',(iPhone?iphone:manual)+btn('close',setup?'Voltar à partida':'Voltar','text full'));
+ dialog('Pausa de '+(iPhone?SHORTCUT_SECONDS:CLIP)+' segundos',(iPhone?iphone:manual)+btn('close',setup?'Voltar à partida':'Voltar','text full'));
 }
 function onboarding(){
  screen='onboarding';
@@ -103,7 +103,7 @@ function onboarding(){
   downloadShortcut;
   return;
  }
- main.innerHTML='<div class="tag"><i></i> PAUSA AUTOMÁTICA</div><h1>Ouça por <em>15 s</em></h1>'+
+ main.innerHTML='<div class="tag"><i></i> PAUSA AUTOMÁTICA</div><h1>Ouça por <em>'+SHORTCUT_SECONDS+' s</em></h1>'+
   '<p>Configure o atalho uma vez. Se o jogo não voltar após a pausa, toque no ícone da Tela de Início.</p>'+
   '<ol><li>Baixe o arquivo e abra em <b>Arquivos → Downloads</b>. Toque em <b>Adicionar Atalho</b> e mantenha o nome <b>'+shortcutName+'</b>.'+downloadShortcut+'</li>'+
   '<li>Execute o atalho e anote o código de quatro dígitos. Permita abrir o Gira Disco.'+
@@ -134,7 +134,7 @@ function decodeCard(raw){
    return {links:[[service,key]],known:false};
   }
   const sec=time&&/^\d{1,4}s?$/.test(time)?parseInt(time,10):0;
-  const offset=sec>0&&sec<=song.seconds-CLIP&&song.yt&&key.includes('/watch?v=')?sec:0;
+  const offset=sec>0&&sec<=song.seconds-SHORTCUT_SECONDS&&song.yt&&key.includes('/watch?v=')?sec:0;
   const links=urls(song).map(([name,url])=>[name,url+(offset&&name.startsWith('YouTube')?'&t='+offset+(name==='YouTube'?'s':''):'')]);
   return {links,known:true};
  }catch{return null}
@@ -317,8 +317,8 @@ document.addEventListener('click',e=>{
 function controls(s){
  const local=files.has(s.id),[name,url]=preferredLink(s);
  const go=local?btn('play',icon('play')+' Ouvir agora','primary full'):
-  jump(playLink(url),name+(shortcutOn()?' • 15 s':''));
- const guide=local?'Trecho de até 15 s do seu arquivo.':shortcutOn()?'O atalho aguarda 15 s antes de pausar.':'Só o DJ deve olhar a tela do player.';
+  jump(playLink(url),name+(shortcutOn()?' • '+SHORTCUT_SECONDS+' s':''));
+ const guide=local?'Trecho de até 15 s do seu arquivo.':shortcutOn()?'O atalho aguarda '+SHORTCUT_SECONDS+' s antes de pausar.':'Só o DJ deve olhar a tela do player.';
  return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guide+'</p>'+
  '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+btn('open',icon('out')+' Opções','small')+'</div>';
 }
@@ -343,7 +343,7 @@ function home(){
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após 15 segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
 function setup(m){
@@ -440,7 +440,7 @@ function openMedia(qr=false,index=0){
  const links=urls(get(game.card),game.seed),[label,url]=links[index];
  dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Só o DJ deve olhar a tela do player.</p>')+
  (qr&&links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
- '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • 15 s','small'):link(name,u)).join(''))+'</div>'+
+ '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • '+SHORTCUT_SECONDS+' s','small'):link(name,u)).join(''))+'</div>'+
  (!qr?flipOptions(files.has(game.card))+
  btn('flip',icon('flip')+' Usar contagem de 3 s','outline full')+
  (files.has(game.card)?'':timingCard()):'')+
@@ -515,7 +515,7 @@ async function trigger(){
  modal.close();
  if(!buffer||ctx.state!=='running'){notice('Não consegui tocar o arquivo. Tente Ouvir agora ou use outro formato.');return}
  player=ctx.createBufferSource();player.buffer=buffer;player.connect(ctx.destination);
- player.onended=()=>{player=null;resetPlay()};player.start(0,startPoint(buffer.duration,game.seed),Math.min(CLIP,buffer.duration));
+ player.onended=()=>{player=null;resetPlay()};player.start(0,startPoint(buffer.duration,game.seed,CLIP),Math.min(CLIP,buffer.duration));
  $('.player')?.classList.add('spinning');
  const el=$('[data-go="play"]');if(el){el.innerHTML=icon('stop')+' Parar';el.dataset.go='pause'}
 }

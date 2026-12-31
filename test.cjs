@@ -30,10 +30,10 @@ for(const x of api.catalog){
   assert(!music.searchParams.has('end'));
   assert.equal(links[1][1],'https://www.deezer.com/track/'+x.dz);
   assert.equal(links[2][1],'https://www.youtube.com/watch?v='+x.yt+(point?'&t='+point+'s':''));
-  assert(point>=0&&point+15<=x.seconds);
-  if(seed)assert(point>=15&&point<=x.seconds-30);
+  assert(point>=0&&point+30<=x.seconds);
+  if(seed)assert(point>=Math.min(15,Math.floor((x.seconds-30)/4))&&point<=x.seconds-30);
   const shortcut=new URL(api.shortcutUrl(music.href));
-  assert.equal(shortcut.searchParams.get('name'),'Gira Disco 15s');assert.equal(shortcut.searchParams.get('text'),music.href);
+  assert.equal(shortcut.searchParams.get('name'),'Gira Disco 30s');assert.equal(shortcut.searchParams.get('text'),music.href);
  }
 }
 assert.equal(api.startPoint(8,.7),0);
@@ -68,7 +68,7 @@ async function checkDJ(){
  w.navigator.mediaDevices={getUserMedia:async opts=>{assert.equal(opts.audio,false);return media}};
  click('dj');assert.equal(find('#djService').value,'YouTube Music');
  find('#djService').value='Deezer';change(find('#djService'));click('scan');await wait(40);
- assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,1);assert.equal(new URL(opened[0]).searchParams.get('text'),sample[1][1]);
+ assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,1);assert.equal(new URL(opened[0]).searchParams.get('text'),sample[1][1]);assert.equal(new URL(opened[0]).searchParams.get('name'),'Gira Disco 30s');
  await checkReturn('dj');assert(!find('#clipTime'));assert(!find('.manualPause'));
  assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[1][1]);
  click('scan');await wait(40);assert.equal(new URL(opened[1]).searchParams.get('text'),sample[1][1]);
@@ -111,9 +111,9 @@ async function checkReturn(type){
 }
 function checkDownloads(doc){
  const direct=doc.querySelector('a.install');
- assert.equal(direct.getAttribute('href'),encodeURIComponent('Gira Disco 15s.shortcut'));
+ assert.equal(direct.getAttribute('href'),encodeURIComponent('Gira Disco 30s.shortcut'));
  const backup=doc.querySelector('a[download$=".zip"]');
- assert.equal(backup.download,'Gira-Disco-15s.zip');
+ assert.equal(backup.download,'Gira-Disco-30s.zip');
  assert.equal(backup.getAttribute('href'),backup.download);
  assert(!doc.querySelector('a[href^="webapp:"]'));
 }
@@ -136,21 +136,21 @@ async function checkSetup(){
  assert(!w.localStorage.getItem('gira.probe'));assert(!w.localStorage.getItem('gira.shortcut'));
  checkDownloads(d);
  assert(!find('.home'));assert(find('#activation'));assert(!find('[data-go]'));
- assert.equal(find('a[href^="shortcuts:"]').href,'shortcuts://run-shortcut?name=Gira%20Disco%2015s');
+ assert.equal(find('a[href^="shortcuts:"]').href,'shortcuts://run-shortcut?name=Gira%20Disco%2030s');
  find('#pin').value='9999';find('form').requestSubmit();assert(find('#activationError').textContent);
  assert(!find('[data-go]'));
  find('#pin').value='4275';find('form').requestSubmit();assert(find('.home .timing.enabled'));click('shortcut');
  checkDownloads(d.querySelector('dialog'));
- const a=find('a.install');assert.equal(a.download,'Gira Disco 15s.shortcut');
+ const a=find('a.install');assert.equal(a.download,'Gira Disco 30s.shortcut');
  assert(fs.readFileSync(a.download).subarray(0,4).equals(Buffer.from('AEA1')));
  assert.equal(decodeURIComponent(new URL(a.href).pathname.split('/').pop()),a.download);
- assert.match(d.querySelector('dialog').textContent,/aguarda 15 segundos e pausa a mídia ativa/);
+ assert.match(d.querySelector('dialog').textContent,/aguarda 30 segundos e pausa a mídia ativa/);
  assert.doesNotMatch(d.querySelector('dialog').textContent,/Relógio|Parar Reprodução|timer/i);
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(a.download)).digest('hex'),'465edb126c1f748336b8dd46220df742cd86522b791d3d6a437771921c33fff2');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(a.download)).digest('hex'),'63f146a1b6b9c834585ae293c8f2c85540cb79003d82e8bc99715ab965d68ba7');
  click('close');click('new');click('target:5');click('shortcut:setup');click('close');
  assert.equal(find('[data-go="target:5"]').getAttribute('aria-pressed'),'true');
  assert(find('dialog .timing.enabled'));
- click('start');assert.match(find('.media a').href,/^shortcuts:/);
+ click('start');assert.match(find('.media a').href,/^shortcuts:/);assert.match(find('.media a').textContent,/30 s/);assert.equal(new URL(find('.media a').href).searchParams.get('name'),'Gira Disco 30s');
  click('open');assert([...d.querySelectorAll('dialog a')].every(a=>a.href.startsWith('shortcuts:')));
  click('close');click('qr');assert(find('dialog a').href.startsWith('https://'));click('close');
  click('score');click('end');click('home');
