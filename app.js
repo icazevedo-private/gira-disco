@@ -12,7 +12,7 @@ const icons={
  next:'<path d="m13 5 7 7-7 7M4 12h16"/>',
  check:'<path d="m4 12 5 5L20 6"/>',
  qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 20v1M21 14h.01"/>',
- flip:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 19h2M3 8Q-1 12 3 16M21 8q4 4 0 8"/>',
+ gear:'<path d="M10 2h4l.6 2.4 2.1 1.2 2.4-.7 2 3.5-1.8 1.8v3.6l1.8 1.8-2 3.5-2.4-.7-2.1 1.2L14 22h-4l-.6-2.4-2.1-1.2-2.4.7-2-3.5 1.8-1.8v-3.6L2.9 8.4l2-3.5 2.4.7 2.1-1.2z"/><circle cx="12" cy="12" r="3.3"/>',
  out:'<path d="M9 5H4v15h15v-5M11 13 21 3M13 3h8v8"/>',
  music:'<path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="18" cy="16" rx="3" ry="2.6"/>',
  skip:'<path d="M5 5v14l11-7zM19 5v14"/>',
@@ -37,7 +37,8 @@ const catalog=SONGS.map(([year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlb
 // Preserve card IDs across saves and audio associations from the first edition.
 const isDVD=s=>s.dz===1243010562;
 const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
-let custom=read('personal',[]), game=read('game',null), screen, mode, num, target, source, chosen, period, query='', tab='all', files=new Set();
+let custom=read('personal',[]), game=read('game',null), screen, chosen, query='', tab='all', files=new Set();
+let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||''}=read('rules',{});
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
 const CLIP=15, SHORTCUT_SECONDS=30;
 function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
@@ -76,18 +77,8 @@ const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(s
  '<a class="btn outline full" href="Gira-Disco-30s.zip" download="Gira-Disco-30s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
 const pauseInfo='O atalho abre a faixa, aguarda '+SHORTCUT_SECONDS+' segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
-function timingCard(inSetup=false){
- if(inSetup&&source==='local')return '<small class="localNote">O jogo toca até 15 s de cada arquivo.</small>';
- const title=shortcutOn()?'Pausa automática ativada':'Pausa manual'+(/Android/i.test(navigator.userAgent)?' no Android':'');
- const detail=shortcutOn()?'O atalho pausa a faixa e tenta voltar ao jogo.':'Com um player externo, o DJ pausa a música.';
- return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">'+(shortcutOn()?SHORTCUT_SECONDS:CLIP)+' s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
-}
-let returnToSetup=false;
-function shortcutHelp(setup=false){
- returnToSetup=setup;
- const iphone='<p>'+pauseInfo+'</p><p>Se o iPhone pedir, permita que o atalho abra o player e o Gira Disco. Se o jogo não voltar, toque no ícone da Tela de Início.</p>'+downloadShortcut;
- const manual='<p>Ao abrir o YouTube Music ou outro app, o DJ precisa pausar a música. Com dois celulares, toque em <b>Marcar 15 s</b> na tela do QR quando o som começar. O aviso indica quando pausar.</p><p>Para o jogo parar sozinho, vincule seus arquivos em <b>Acervo → Vincular áudios</b> e escolha o baralho <b>Meus áudios</b>.</p>';
- dialog('Pausa de '+(iPhone?SHORTCUT_SECONDS:CLIP)+' segundos',(iPhone?iphone:manual)+btn('close',setup?'Voltar à partida':'Voltar','text full'));
+function shortcutHelp(){
+ dialog('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut);
 }
 function onboarding(){
  screen='onboarding';
@@ -148,12 +139,10 @@ function stopCamera(){
 function djHome(message=''){
  stopCamera();djCard=null;
  const pref=read('djService',services[0]);
- page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+timingCard()+
- '<p>No celular da partida, toque em <b>QR do DJ</b>. Aqui, escolha onde ouvir e aponte a câmera para o código.</p>'+
+ page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+
+ '<p>No celular da partida, toque em <b>QR do DJ</b>. Leia o código com a câmera e ouça no <b id="djPlayer">'+h(pref)+'</b>.</p>'+
  '<div id="djStage"><div class="viewfinder">'+icon('qr')+'</div></div>'+
  '<p id="scanStatus" role="status"></p>'+
- '<label for="djService">Tocar com</label><select id="djService">'+services.map(s=>'<option '+(s===pref?'selected':'')+'>'+s+'</option>').join('')+'</select>'+
- '<label class="verify"><input type="checkbox" id="djAuto" '+(read('djAuto',true)?'checked':'')+'>Abrir ao reconhecer a carta</label>'+
  '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
  '<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label></div>');
  $('#scanStatus').textContent=message;
@@ -168,13 +157,13 @@ function pixels(image,w,h,centered){
 }
 function djResult(card,auto=false){
  stopCamera();djCard=card;
- const pref=$('#djService').value,match=card.links.find(([name])=>name===pref);
+ const pref=read('djService',services[0]),match=card.links.find(([name])=>name===pref);
  const [service,url]=match||card.links[0],short=shortcutOn()&&card.known;
  const href=short?shortcutUrl(url):url;
  $('#djStage').innerHTML='<div class="viewfinder success">'+icon('check')+'<b>'+(card.known?'Carta reconhecida':'Link fora do baralho')+'</b></div>';
  $('#scanStatus').textContent=!card.known?'Confira o link antes de abrir. '+url:!match?'Sem link para '+pref+'. Você pode usar '+service+'.':'Se o app não abrir, toque no botão abaixo.';
  $('#djButtons').innerHTML=jump(href,short?'Atalho • '+service:'Abrir '+service)+btn('scan',icon('qr')+' Ler próxima carta','outline full');
- if(auto&&card.known&&match&&$('#djAuto').checked){
+ if(auto&&card.known&&match&&read('djAuto',true)&&!modal.open){
   // A separate target keeps the scanner available if the OS opens a web player.
   const a=$('#djButtons a');
   if(!short)a.target='_blank';a.rel='noopener noreferrer';a.click();a.removeAttribute('target');
@@ -252,12 +241,20 @@ function requestMotion(){
  }
  return grant;
 }
-function flipOptions(local){
- const selected=read('flipService',services[0]);
- return '<div class="motionSetup">'+
- '<label class="verify"><input type="checkbox" id="autoFlip" '+(read('autoFlip',true)?'checked':'')+'><span>Virar para '+(local?'tocar':'abrir')+'<small>Vire a tela para baixo em cada carta. Se solicitado, permita o acesso ao movimento.</small></span></label>'+
- (local?'':'<label for="flipService">Player preferido</label><select id="flipService">'+services.map(n=>'<option '+(n===selected?'selected':'')+'>'+n+'</option>').join('')+'</select>')+'</div>';
+function serviceSelect(key,title){
+ const value=read(key,services[0]);
+ return '<label>'+title+'<select id="'+key+'">'+services.map(n=>'<option '+(n===value?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
 }
+function playbackSettings(){
+ return '<div class="motionSetup">'+serviceSelect('flipService','Player preferido')+
+ '<label class="verify"><input type="checkbox" id="autoFlip" '+(read('autoFlip',true)?'checked':'')+'><span>Virar para abrir<small>Vire a tela para baixo para ouvir a carta.</small></span></label></div>';
+}
+function djSettings(){
+ return '<div class="motionSetup">'+serviceSelect('djService','Player do DJ')+
+ '<label class="verify"><input type="checkbox" id="djAuto" '+(read('djAuto',true)?'checked':'')+'>Abrir ao reconhecer a carta</label></div>';
+}
+// Linked files are used only in the personal audio deck or an existing legacy round.
+const localCard=()=>files.has(game.card)&&(!game.source||game.source==='local');
 function flipStatus(label,description,active=false){
  const title=$('#flipTitle'),guide=$('#guide');if(!title||!guide)return;
  title.textContent=label;guide.textContent=description;
@@ -276,17 +273,17 @@ function detachFlip(){
 function consumed(){
  if(screen!=='round'||!game||game.reveal)return;
  detachFlip();game.flipDone=true;save('game',game);
- flipStatus('Que ano é esse?',files.has(game.card)?'Ouça o trecho e escolha o ano.':'Se o player não abrir, toque no botão abaixo.');
+ flipStatus('Que ano é esse?',localCard()?'Ouça o trecho e escolha o ano.':'Se o player não abrir, toque no botão abaixo.');
 }
 function autoListen(){
  detachFlip();
  if(screen!=='round'||!game||game.reveal||game.flipDone||!flipEnabled())return;
- const id=game.card,local=files.has(id),w=watch={raised:false,hold:null};
+ const id=game.card,local=localCard(),w=watch={raised:false,hold:null};
  const permission=requestMotion();
  if(local){
   try{prepared=prepare(id)}catch{detachFlip();flipStatus('Que ano é esse?','Toque em Ouvir agora para tocar a música.');return}
  }
- const unavailable=()=>flipStatus('Que ano é esse?','Sensor indisponível. Use o botão abaixo ou a contagem em Opções.');
+ const unavailable=()=>flipStatus('Que ano é esse?','Sensor indisponível. Toque no player ou use o QR do DJ.');
  const ready=()=>flipStatus('Vire a tela para baixo',local?'O trecho começa ao virar o celular.':'A música abre ao virar. Mantenha a tela ligada.',true);
  const canPlay=()=>watch===w&&screen==='round'&&game?.card===id&&!game.reveal&&!game.flipDone&&!modal.open&&!document.hidden;
  permission.then(allowed=>{
@@ -312,15 +309,19 @@ function autoListen(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHold()});
 window.addEventListener('pagehide',cancelHold);
 document.addEventListener('click',e=>{
- if(screen==='round'&&(e.target.closest('.media a.primary')||(e.target.closest('dialog .links a')&&!$('#code'))))consumed();
+ if(screen==='round'&&e.target.closest('.media a.primary'))consumed();
 },true);
+function playerButton(s){
+ const [name,url]=preferredLink(s);
+ return jump(playLink(url),name+(shortcutOn()?' • '+SHORTCUT_SECONDS+' s':''));
+}
+function guideText(){
+ return localCard()?'Trecho de até 15 s do seu arquivo.':shortcutOn()?'Toque para ouvir ou mostre o QR ao DJ.':'Só o DJ deve olhar a tela do player.';
+}
 function controls(s){
- const local=files.has(s.id),[name,url]=preferredLink(s);
- const go=local?btn('play',icon('play')+' Ouvir agora','primary full'):
-  jump(playLink(url),name+(shortcutOn()?' • '+SHORTCUT_SECONDS+' s':''));
- const guide=local?'Trecho de até 15 s do seu arquivo.':shortcutOn()?'O atalho aguarda '+SHORTCUT_SECONDS+' s antes de pausar.':'Só o DJ deve olhar a tela do player.';
- return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guide+'</p>'+
- '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+btn('open',icon('out')+' Opções','small')+'</div>';
+ const go=localCard()?btn('play',icon('play')+' Ouvir agora','primary full'):playerButton(s);
+ return '<div class="mystery">'+record+'</div><h2 id="flipTitle">Que ano é esse?</h2><p id="guide">'+guideText()+'</p>'+
+ '<div class="media">'+go+btn('qr',icon('qr')+' QR do DJ','small')+'</div>';
 }
 const link=(label,url)=>'<a class="btn small" target="_blank" rel="noopener noreferrer" href="'+h(url)+'">'+label+icon('out')+'</a>';
 const star='<svg class="star" viewBox="0 0 50 60" aria-hidden="true"><path fill="currentColor" d="M25 0Q28 27 50 30Q28 33 25 60Q22 33 0 30Q22 27 25 0"/></svg>';
@@ -328,7 +329,9 @@ const record='<div class="record"><div class="label"></div></div>';
 const art='<div class="art" aria-hidden="true"><div class="album">'+record+'<img src="cover.svg" alt=""></div>'+star+star+star+'</div>';
 function header(){
  $('header').innerHTML=btn('home','<img src="disco.svg" width="39" height="39" alt=""> Gira Disco','brand')+
- '<nav>'+(screen==='home'?btn('library',icon('book')+'Acervo','plain'):btn('home',icon('back')+' Início','plain'))+btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+'</nav>';
+ '<nav>'+(screen==='home'?btn('library',icon('book')+'<span>Acervo</span>','plain','aria-label="Acervo"'):btn('home',icon('back')+'<span>Início</span>','plain','aria-label="Início"'))+
+ btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+
+ btn('settings',icon('gear'),'plain gear','aria-label="Configurações" title="Configurações" aria-haspopup="dialog"')+'</nav>';
 }
 function page(name,html){
  if(shortcutOn()&&read('return',null))save('return',null);
@@ -337,40 +340,66 @@ function page(name,html){
 }
 function home(){
  if(game?.done)game=null;chosen=null;
- page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL BRASILEIRO</div><h1>Que ano<br>é <em>esse?</em></h1><p>Ouça a música e descubra onde ela entra na linha do tempo.</p>'+timingCard()+'<div class="actions">'+
+ page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL BRASILEIRO</div><h1>Que ano<br>é <em>esse?</em></h1><p>Ouça a música e descubra onde ela entra na linha do tempo.</p><div class="actions">'+
  btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
  btn('cards',icon('cards')+'Só cartas','outline')+'</div><div class="secondary">'+btn('dj',icon('qr')+'Modo DJ','text')+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
-function setup(m){
- mode=m;num=2;target=10;period='';source='all';options();
-}
 function pool(){
  const songs=source==='base'?base:source==='original'?original:source==='local'?all().filter(x=>files.has(x.id)):source==='mine'?custom:base.concat(custom);
  return songs.filter(s=>!period||Math.floor(s.year/10)*10===+period);
 }
-function options(){
+function settings(){
  const choices=(a,v,list)=>'<div class="segments">'+list.map(i=>btn(a+':'+i,i,i===v?'selected':'','aria-pressed="'+(v===i)+'"')).join('')+'</div>';
- const count=pool().length, min=mode==='cards'?1:num+target-1;
  const periods=[...new Set(all().map(s=>Math.floor(s.year/10)*10))].sort().reverse();
- dialog(mode==='cards'?'Só cartas':'Nova partida',timingCard(true)+flipOptions(source==='local')+(mode==='play'?'<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+'<h3>Meta de cartas por pessoa</h3>'+choices('target',target,[3,5,7,10]):'')+
+ const rules='<div class="rules">'+(game&&!game.done?'<small>Estas regras valem para a próxima partida.</small>':'')+
+ '<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+'<h3>Meta de cartas por pessoa</h3>'+choices('target',target,[3,5,7,10])+
  '<label>Baralho<select id="source">'+[['all','Estúdio + minhas cartas'],['base','Brasil • 323 de estúdio'],['original','Seleção inicial • 323 com 1 ao vivo'],['mine','Minhas cartas • '+custom.length],['local','Meus áudios • '+files.size]].map(([v,t])=>'<option value="'+v+'" '+(v===source?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
  '<label>Década<select id="period"><option value="">Todas as épocas</option>'+periods.map(d=>'<option '+(+period===d?'selected':'')+' value="'+d+'">Anos '+d+'</option>').join('')+'</select></label>'+
- '<p>'+count+' cartas disponíveis.'+(count<min?' Selecione pelo menos '+min+' para este modo.':'')+'</p>'+
- (game&&!game.done?'<p class="warning">Começar substitui a partida salva.</p>':'')+btn('start',icon('play')+' Começar','primary full',count<min?'disabled':'')+
- (source==='local'||source==='mine'?btn('library','Abrir acervo','text full'):''));
+ '<small id="available" role="status"></small></div>';
+ const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
+ const dj=screen==='dj';
+ dialog('Configurações','<div class="settings">'+(dj?djSettings():playbackSettings())+
+ group('Partida e baralho',rules)+group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings())+
+ (iPhone?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'')+
+ btn('close','Concluir','primary full')+'</div>');
+ available();
+}
+function available(){
+ const count=pool().length,min=num+target-1;
+ const hint=$('#available');
+ hint.textContent=count+' carta'+(count===1?' disponível.':'s disponíveis.')+(count<min?' Para a partida, selecione pelo menos '+min+'.':'');
+ hint.classList.toggle('warning',count<min);
+}
+function saveRules(){
+ save('rules',{num,target,source,period});
+ available();
+}
+function begin(mode){
+ if(pool().length<(mode==='cards'?1:num+target-1)){
+  settings();
+  $('.rules').parentElement.open=true;
+  $('#available').scrollIntoView({block:'nearest'});
+  return;
+ }
+ if(game&&!game.done){
+  dialog('Substituir partida?','<p>Você perderá o progresso da partida salva.</p>'+
+   btn('start:'+mode,mode==='play'?'Começar nova partida':'Abrir Só cartas','primary full')+btn('close','Cancelar','text full'));
+  return;
+ }
+ start(mode);
 }
 function shuffle(arr){
  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[j],arr[i]]=[arr[i],arr[j]]}return arr;
 }
-function start(){
+function start(mode){
  const deck=shuffle(pool().map(s=>s.id));
  if(deck.length<(mode==='cards'?1:num+target-1))return;
- game={mode,deck,target,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
+ game={mode,deck,target,source,period,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
  draw();
 }
 function draw(){
@@ -436,19 +465,14 @@ function celebrate(){
  const c=document.createElement('i');c.className='confetti';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#f9da63','#ff6845','#b19cfc','#60dfb3'][i%4]+';animation-delay:'+Math.random()*.4+'s';document.body.append(c);setTimeout(()=>c.remove(),2400)
  }
 }
-function openMedia(qr=false,index=0){
+function openQR(index=0){
  const links=urls(get(game.card),game.seed),[label,url]=links[index];
- dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Só o DJ deve olhar a tela do player.</p>')+
- (qr&&links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
- '<div class="links">'+(qr?link(label,url):links.map(([name,u])=>shortcutOn()?jump(playLink(u),name+' • '+SHORTCUT_SECONDS+' s','small'):link(name,u)).join(''))+'</div>'+
- (!qr?flipOptions(files.has(game.card))+
- btn('flip',icon('flip')+' Usar contagem de 3 s','outline full')+
- (files.has(game.card)?'':timingCard()):'')+
- (qr?btn('clock','Marcar 15 s','outline full')+'<small class="center">Inicie junto com o DJ. O aviso não pausa o outro aparelho.</small>':''));
- if(qr){
+ dialog('QR do DJ','<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>'+
+ (links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
+ '<div class="links">'+link(label,url)+'</div>'+
+ btn('clock','Marcar 15 s','outline full')+'<small class="center">Inicie junto com o DJ. O aviso não pausa o outro aparelho.</small>');
  const code=qrcode(0,'M');code.addData(url);code.make();
  $('#code').innerHTML=code.createSvgTag({cellSize:6,margin:24,scalable:true});
- }
 }
 let db,ctx,player,interval,job=0,prepared;
 function markClip(el){
@@ -506,13 +530,8 @@ function prepare(id){
 async function trigger(){
  disarm();
  const id=game.card,token=job,local=prepared;
- if(!local){
- const url=preferredLink(get(id))[1];
- if(!urls(get(id),game.seed).some(l=>l[1]===url))return;
- modal.close();$('.media a.primary')?.click();return;
- }
- const buffer=await local;if(job!==token||id!==game.card||game.reveal||document.hidden)return;
- modal.close();
+ if(!local)return;
+ const buffer=await local;if(job!==token||id!==game.card||game.reveal||document.hidden||modal.open)return;
  if(!buffer||ctx.state!=='running'){notice('Não consegui tocar o arquivo. Tente Ouvir agora ou use outro formato.');return}
  player=ctx.createBufferSource();player.buffer=buffer;player.connect(ctx.destination);
  player.onended=()=>{player=null;resetPlay()};player.start(0,startPoint(buffer.duration,game.seed,CLIP),Math.min(CLIP,buffer.duration));
@@ -522,21 +541,12 @@ async function trigger(){
 function down(e){
  return Number.isFinite(e.beta)&&Number.isFinite(e.gamma)&&Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180)<-.78;
 }
-function arm(direct=false){
+function playLocal(){
  stop();resetPlay();
  try{prepared=prepare(game.card)}catch{notice('O navegador não aceita este áudio.');return}
- if(direct){if(prepared){consumed();trigger()}return}
- dialog('Prepare-se','<div class="phone">'+icon('flip')+'</div><p class="center" id="hint">A música abre em <b id="counting">3</b> segundos.</p>'+btn('close','Cancelar','outline full'));
- let left=3;
- interval=setInterval(()=>{
-  if(!modal.open||!$('#counting')||document.hidden){disarm();if($('#counting')){modal.close();autoListen()}return}
-  if(--left>0){$('#counting').textContent=left;return}
-  if(prepared)consumed();
-  trigger();
- },1000);
+ if(prepared){consumed();trigger()}
 }
 modal.addEventListener('close',()=>{if(!modal.open){disarm();if(modal.contains(statusBox)){statusBox.textContent='';document.body.append(statusBox)}}});
-modal.addEventListener('cancel',e=>{if(returnToSetup){e.preventDefault();returnToSetup=false;options();return}if($('#hint')){stop();autoListen()}});
 function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function stats(){
  const decades={};
@@ -605,22 +615,30 @@ function bulk(input){
 }
 document.addEventListener('change',async e=>{
  const el=e.target;
- if(el.id==='autoFlip'||el.id==='flipService'){
-  if(el.id==='autoFlip'){
-   save('autoFlip',el.checked);
-   if(el.checked){grant=null;requestMotion()}
-  }else save('flipService',el.value);
-  if(screen==='round'){
-   game.flipDone=false;
-   round();
+ if(el.id==='autoFlip'){
+  save('autoFlip',el.checked);
+  if(el.checked){grant=null;requestMotion()}
+  if(screen==='round'&&!game.reveal&&!game.flipDone){
+   flipStatus('Que ano é esse?',guideText());
+   autoListen();
   }
-  return;
  }
- if(el.id==='djService'){save('djService',el.value);if(djCard)djResult(djCard)}
+ if(el.id==='flipService'){
+  save('flipService',el.value);
+  const button=$('.media a.primary');
+  if(button)button.outerHTML=playerButton(get(game.card));
+ }
+ if(el.id==='djService'){
+  save('djService',el.value);
+  if(screen==='dj'){
+   $('#djPlayer').textContent=el.value;
+   if(djCard)djResult(djCard);
+  }
+ }
  if(el.id==='djAuto')save('djAuto',el.checked);
  if(el.id==='photo')readPhoto(el.files[0]);
- if(el.id==='period'){period=el.value;options()}
- if(el.id==='source'){source=el.value;options()}
+ if(el.id==='period'){period=el.value;saveRules()}
+ if(el.id==='source'){source=el.value;saveRules()}
  if(el.id==='attach'&&el.files.length){
  if(/\b(ao vivo|live|en vivo|remix|acustico|unplugged)\b/.test(norm(el.files[0].name))){notice('Escolha a gravação original de estúdio.');el.value='';return}
  try{await attach(el.dataset.id,el.files[0]);results();detail(el.dataset.id);notice('Áudio vinculado.')}catch{notice('Não foi possível salvar. Confira o espaço disponível.')}
@@ -632,35 +650,40 @@ document.addEventListener('click',async e=>{
  const el=e.target.closest('[data-go]');if(!el||el.disabled||!allowed())return;
  const [action,arg]=el.dataset.go.split(':');
  switch(action){
- case 'close':if(returnToSetup){returnToSetup=false;options();break}if($('#hint')){stop();modal.close();autoListen()}else modal.close();break;
+ case 'close':modal.close();break;
+ case 'settings':settings();break;
  case 'home':home();break;
  case 'library':query='';tab='all';library();break;
  case 'tab':tab=arg;query='';library();break;
  case 'help':if($('#lens'))djHome();help();break;
- case 'new':setup('play');break;
- case 'cards':setup('cards');break;
- case 'again':setup(game.mode);break;
+ case 'new':begin('play');break;
+ case 'cards':begin('cards');break;
+ case 'again':begin(game.mode);break;
  case 'resume':chosen=null;round();break;
- case 'num':num=+arg;options();break;
- case 'target':target=+arg;options();break;
- case 'start':start();break;
+ case 'num':
+ case 'target':
+  if(action==='num')num=+arg;else target=+arg;
+  for(const b of el.parentElement.children){
+   b.classList.toggle('selected',b===el);
+   b.setAttribute('aria-pressed',String(b===el));
+  }
+  saveRules();break;
+ case 'start':start(arg);break;
  case 'score':score();break;
  case 'end':finish();break;
  case 'slot':chosen=+arg;timeline();$('#confirm button').scrollIntoView({block:'nearest'});break;
  case 'skip':if(game.deck.length){draw()}break;
  case 'next':next();break;
  case 'reveal':reveal();break;
- case 'qr':openMedia(true);break;
+ case 'qr':openQR();break;
  case 'clock':markClip(el);break;
- case 'shortcut':if($('#lens'))djHome();shortcutHelp(arg==='setup');break;
+
 
  case 'dj':djHome();break;
  case 'scan':scan();break;
  case 'scanExit':djHome();break;
- case 'service':disarm();openMedia(true,+arg);break;
- case 'open':openMedia();break;
- case 'flip':arm();break;
- case 'play':arm(true);break;
+ case 'service':disarm();openQR(+arg);break;
+ case 'play':playLocal();break;
  case 'pause':stop();resetPlay();break;
 
  case 'add':newCard();break;

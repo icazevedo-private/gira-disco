@@ -16,15 +16,21 @@ Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 30 s
 
 Em outros aparelhos, a pausa em apps externos é manual. O jogo pode abrir sem internet após o primeiro carregamento completo. O streaming e a instalação do atalho precisam de conexão.
 
+## Configurações
+
+**Nova partida** e **Só cartas** começam com os últimos ajustes salvos neste navegador. Se já houver uma partida salva, confirme antes de substituí-la ou escolha **Continuar** para retomá-la.
+
+Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento. A carta, o trecho sorteado e a posição selecionada ficam como estavam. Em **Partida e baralho**, escolha quantas pessoas ou equipes vão jogar, a meta, o baralho e a década. Essas escolhas valem para a próxima partida. **Só cartas** usa apenas o baralho e a década.
+
 ## Como ouvir
 
 **Virar para abrir** vem ligado em Nova partida e Só cartas. Selecione o player preferido e permita o acesso ao movimento ao começar, se solicitado. A preferência fica salva no navegador. Quando surgir uma carta, mantenha a tela ligada, olhe para ela e vire o celular com a tela para baixo por cerca de meio segundo. Se o navegador pedir outra interação ou o sensor estiver indisponível, toque no botão da faixa.
 
-Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Em **Opções**, você pode mudar o player, consultar as instruções de pausa, desativar o gesto ou iniciar a contagem de 3 segundos. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
+Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
 
 - O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
 - **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 15 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
-- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, vire a tela para baixo, toque em **Ouvir agora** ou use a contagem. O jogo toca 15 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
+- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. Para usar os arquivos em uma nova partida, selecione o baralho **Meus áudios**. Vire a tela para baixo ou toque em **Ouvir agora**. O jogo toca 15 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 
 ## Acervo e datas
 
@@ -44,7 +50,7 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ
 
-No celular que toca a música, abra **Modo DJ** no Gira Disco. Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+No celular que toca a música, abra **Modo DJ** no Gira Disco. Se quiser mudar o serviço, toque na engrenagem e escolha **Player do DJ**. Toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
 
 O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
 

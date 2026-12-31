@@ -75,7 +75,6 @@ input[type=file]{font-size:14px;overflow:hidden}
 .verify{display:flex;gap:14px;align-items:center}.verify input{width:20px;margin:0;flex:none}
 .links{flex-wrap:wrap;justify-content:center;margin:20px 0;gap:10px}.center{text-align:center}
 .qrbox{margin:20px auto;width:min(100%,275px);background:white;border-radius:16px;padding:6px}.qrbox svg{display:block;width:100%}
-.phone{text-align:center;font-size:56px;animation:turn 3s infinite;color:var(--yellow);margin:30px auto 15px}
 .top{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:28px}
 .table{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:6%}
 .table.single{grid-template-columns:1fr;max-width:450px;margin:auto}
@@ -101,7 +100,6 @@ input[type=file]{font-size:14px;overflow:hidden}
 @keyframes extract{from{left:0;transform:rotate(-60deg)}}
 @keyframes float{to{transform:translateY(-8px) rotate(-8deg)}}
 @keyframes pulse{to{transform:scale(.79) rotate(10deg)}}
-@keyframes turn{0%,20%{transform:rotateX(0)}70%,100%{transform:rotateX(180deg)}}
 @keyframes beat{to{transform:scaleY(.53)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:1000px){
@@ -145,10 +143,8 @@ dialog .small{white-space:normal}dialog .center{margin:10px auto}
 .dj p{font-size:16px;margin:10px 0 17px}
 .dj #scanStatus{color:var(--yellow);text-align:center;overflow-wrap:anywhere;font-size:15px}
 .dj #scanStatus:empty{display:none}
+#scanStatus:empty + #djButtons{margin-top:16px}
 .dj label{margin:14px 0 7px}
-.dj select{background:var(--card)}
-.dj .verify{font-size:16px;margin:10px 0 14px;gap:10px}
-.dj .verify input{accent-color:var(--orange);min-height:30px}
 .dj .filepick{position:relative;overflow:hidden;margin:3px auto}
 .filepick input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
 .filepick:focus-within{outline:2px solid var(--yellow)}
@@ -162,34 +158,44 @@ dialog .small{white-space:normal}dialog .center{margin:10px auto}
 .viewfinder.scanning:after{content:'';position:absolute;inset:8%;border:2px solid var(--yellow);border-radius:15px;box-shadow:0 0 0 70px #0006}
 @media(max-width:780px){.secondary,.dj .tag{justify-content:center}.secondary{gap:12px}.secondary .text{font-size:15px}.dj h2,.dj>p{text-align:center}.dj h2{font-size:33px}.dj p{font-size:15px}.dj .tag{margin:6px auto}.dj #scanStatus{margin:9px 0}.secondary .text{margin:0}}
 #djButtons{text-align:center}
-.timing{display:flex;width:100%;max-width:435px;padding:12px 14px;gap:13px;margin:18px 0;justify-content:start;border-radius:18px;border:1px solid #b69bff57;background:linear-gradient(115deg,#b69bff24,#b69bff0b);text-align:left;font-size:16px;line-height:1.25}
-.timing small{font-size:14px;margin-top:3px}
-.timing .duration{display:grid;place-items:center;min-width:47px;aspect-ratio:1;border-radius:50%;background:var(--lilac);font:bold 16px DM,Arial;color:var(--ink)}
-.timing.enabled .duration{background:#82e3c3}
-.timing .icon{margin-left:auto;width:18px;color:var(--lilac)}
 .copy p{margin-bottom:17px}
 .install,.install:hover{background:var(--lilac);color:var(--ink);text-align:center;padding:10px 16px;min-height:50px}
 dialog .steps{padding-left:23px;font-size:15px}
 .steps li::marker{font-weight:bold;color:var(--lilac)}
-.caution,.localNote{padding:11px 14px;border-radius:13px;color:var(--yellow);background:#ffdb690e;margin:15px 0;line-height:1.45}
+.caution{padding:11px 14px;border-radius:13px;color:var(--yellow);background:#ffdb690e;margin:15px 0;line-height:1.45}
 dialog details{margin:16px 0 0}
-.dj .timing{max-width:none}
 @media(max-width:780px){
  .hero{gap:clamp(14px,2svh,22px)}
  .home .art{width:min(67%,30svh,300px)}
  .copy h1{font-size:clamp(52px,7.6svh,76px);margin:11px auto 18px}
  .copy p{margin-bottom:12px}
- .timing{margin:14px auto;font-size:15px;gap:10px;padding:11px 12px}
- .timing small{font-size:13px}.timing .duration{min-width:41px;font-size:15px}
- .dj .timing{text-align:left}
 }
 
 .motionSetup{margin:15px 0 18px;background:#1915288f;border-radius:16px;padding:14px}
-.motionSetup .verify{margin:0;align-items:start;line-height:1.3}
+.motionSetup .verify{margin:14px 0 0;align-items:start;line-height:1.3}
 .motionSetup input{accent-color:var(--orange);min-height:20px;margin-top:2px}
 .motionSetup small{margin-top:4px;font-size:14px}
-.motionSetup label[for]{font-size:14px;color:var(--light);margin:12px 0 0}
-.motionSetup select{margin-top:5px}
+.motionSetup label:first-child{margin:0}
+.motionSetup select{margin-top:7px}
+.settings details{border-top:1px solid var(--line);margin:0}
+.settings summary{padding:15px 0;font-weight:750}
+.settings details[open]{padding-bottom:14px}
+.settings .primary{margin-top:12px;min-height:50px}
+.rules h3{font-size:16px;margin-top:13px}
+nav .gear{width:44px;height:44px;margin-right:-8px}
+.gear .icon{width:21px;height:21px}
+@media(max-width:780px){
+ header{gap:5px}
+ nav{gap:6px}
+ nav .plain{min-width:44px}
+ nav .gear{margin-right:-7px}
+ .settings summary{font-size:16px}
+}
+@media(max-width:385px){
+ nav .plain span{display:none}
+ nav{gap:1px}
+ header button.brand{font-size:20px;gap:5px}
+}
 .listening #flipTitle{color:var(--yellow)}
 .listening .mystery{border-radius:50%;box-shadow:0 0 0 3px #ffdb6936,0 0 38px #ffdb691a}
 .player .media{margin-bottom:9px}
