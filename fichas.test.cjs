@@ -29,7 +29,7 @@ function mode(value){
 }
 function copies(g){return g.lines.flat().filter(id=>id===g.card).length}
 function sorted(g){for(const line of g.lines)for(let i=1;i<line.length;i++)assert(api.get(line[i-1]).year<=api.get(line[i]).year)}
-function bet(team,slot){click('challenge');click('challenger:'+team);click('stake:'+team+':'+slot)}
+function bet(team,slot){click('challenge');if(api.current().lines.length>2)click('challenger:'+team);click('stake:'+team+':'+slot)}
 click('resume');click('settings');
 assert.deepEqual(Array.from(el('#chipMode').options,o=>o.textContent),['Na mesa','No app']);
 assert.equal(el('#chipMode').value,'table');assert.equal(el('#chipLabel').textContent,'Na mesa');
@@ -75,6 +75,20 @@ g=fixture({lines:[[early,same,late],[old],[newer]]});click('slot:0');bet(2,2);be
 assert(g.lines[2].includes(mid));assert.equal(copies(g),1);assert.equal(g.tokens.join(','),'2,1,1');
 g=fixture({tokens:[5,0,1]});click('slot:0');click('challenge');disabled('challenger:1');click('close');
 bet(2,2);click('reveal');assert.equal(copies(g),0);disabled('bonus');assert.equal(g.tokens[2],0);
+for(const turn of [0,1]){
+ const rival=1-turn;
+ g=fixture({lines:[[early,late],[old,newer]],extra:{turn},tokens:[1,1]});
+ click('slot:0');click('challenge');assert(!control('challenger:'+rival));disabled('stake:'+rival+':0');
+ assert(control('stake:'+rival+':1'));click('close');assert.equal(g.bets.length,0);
+ click('chips');click('challenge');click('stake:'+rival+':1');
+ assert.equal(g.tokens[rival],0);assert.equal(g.tokens[turn],1);
+ click('challenge');assert(control('withdraw:'+rival));assert(!el('dialog [data-go^="challenger:"]'));
+ click('withdraw:'+rival);assert.equal(g.tokens[rival],1);assert.equal(g.bets.length,0);
+}
+g=fixture({lines:[[early,late],[old]],tokens:[2,0]});click('slot:0');click('challenge');
+assert.match(el('dialog').textContent,/Equipe 2 está sem fichas/);assert(!control('stake:1:1'));click('close');
+mode('table');bet(1,1);assert.equal(g.tokens[1],0);click('challenge');click('withdraw:1');assert.equal(g.tokens[1],0);mode('app');
+console.log('Two-team direct challenge, both turns, both modes, zero balance and withdrawal OK');
 g=fixture({target:3,lines:[[early,late],[old,newer]]});click('slot:0');bet(1,1);click('reveal');assert.match(control('next').textContent,/resultado/i);
 click('next');assert.match(el('.finish h2').textContent,/Equipe 2 venceu/);
 g=fixture({target:3,lines:[[early,late],[old,newer]]});click('slot:1');click('reveal');click('assign');click('give:-1');

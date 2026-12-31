@@ -4,6 +4,28 @@ cd "$(dirname "$0")"
 : "${ANDROID_HOME:?Set ANDROID_HOME to an Android SDK with platform 35 and build tools 35.0.0}"
 tools="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/35.0.0}"
 jar="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}"
+# Never generate a replacement key implicitly. A new key would force a reinstall.
+signing="${DJ_SIGNING_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gira-disco}"
+keystore="${DJ_KEYSTORE:-$signing/Gira-Disco-DJ.p12}"
+passfile="${DJ_PASS_FILE:-$signing/dj.pass}"
+fail(){ printf '%s\n' "$*" >&2; exit 1; }
+[[ -r "$keystore" ]] || fail "Chave do DJ ausente. Restaure o arquivo original antes de compilar."
+if [[ -n "${DJ_PASS:-}" ]]; then
+  secret=env:DJ_PASS
+  keypass=(-storepass:env DJ_PASS)
+else
+  [[ -r "$passfile" ]] || fail "Defina DJ_PASS ou DJ_PASS_FILE para desbloquear a chave do DJ."
+  secret="file:$passfile"
+  keypass=(-storepass:file "$passfile")
+fi
+expected=$(cat signer.sha256)
+[[ "$expected" =~ ^[0-9a-f]{64}$ ]] || fail "Fingerprint inválido."
+actual=$(keytool -exportcert -alias dj -keystore "$keystore" "${keypass[@]}" | sha256sum | cut -d' ' -f1)
+[[ "$actual" == "$expected" ]] || fail "Certificado diferente. O APK publicado foi preservado."
+target=Gira-Disco-DJ.apk
+package_info(){
+  "$tools/aapt" dump badging "$1" | sed -n "s/^package: name='net\.giradisco\.dj' versionCode='\([0-9]*\)'.*/\1/p"
+}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,dex,res/drawable,assets,tests}
@@ -25,12 +47,19 @@ sed -e '/<link /d' -e '/src="qr.js"/d' -e '/<head>/a\<link rel="stylesheet" href
 "$tools/aapt2" link -o "$tmp/app.apk" --manifest AndroidManifest.xml -I "$jar" -A "$tmp/assets" "$tmp/resources.zip"
 (cd "$tmp/dex"; zip -q ../app.apk classes.dex)
 "$tools/zipalign" -f 4 "$tmp/app.apk" "$tmp/aligned.apk"
-if [[ -z "${DJ_KEYSTORE:-}" ]]; then
-  DJ_KEYSTORE="$tmp/test.p12"
-  export DJ_PASS="$(openssl rand -hex 24)"
-  keytool -genkeypair -keystore "$DJ_KEYSTORE" -alias dj -keyalg RSA -keysize 3072 -validity 3650 -storepass:env DJ_PASS -dname "CN=Gira Disco DJ test"
+version=$(package_info "$tmp/aligned.apk")
+[[ "$version" =~ ^[0-9]+$ ]] || fail "Pacote ou versão incompatível com o DJ."
+if [[ -f "$target" ]]; then
+  last=$(package_info "$target")
+  [[ "$last" =~ ^[0-9]+$ && "$version" -ge "$last" ]] || fail "Não é possível reduzir versionCode."
 fi
-"$tools/apksigner" sign --ks "$DJ_KEYSTORE" --ks-pass env:DJ_PASS --v4-signing-enabled false --out "$tmp/signed.apk" "$tmp/aligned.apk"
-"$tools/apksigner" verify --verbose "$tmp/signed.apk"
-cp "$tmp/signed.apk" Gira-Disco-DJ.apk
-sha256sum Gira-Disco-DJ.apk
+"$tools/apksigner" sign --ks "$keystore" --ks-key-alias dj --ks-pass "$secret" --v4-signing-enabled false --out "$tmp/signed.apk" "$tmp/aligned.apk"
+"$tools/apksigner" verify --verbose --print-certs "$tmp/signed.apk" > "$tmp/report"
+actual=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' "$tmp/report")
+[[ "$actual" == "$expected" ]] || fail "Assinatura final inesperada. O APK publicado foi preservado."
+if [[ -f "$target" && "$version" == "$last" ]] && ! cmp -s "$tmp/signed.apk" "$target"; then
+  fail "Aumente android:versionCode em AndroidManifest.xml para publicar outra versão."
+fi
+printf 'DJ versionCode=%s certificado SHA-256 %s\n' "$version" "$actual"
+cp "$tmp/signed.apk" "$target"
+sha256sum "$target"

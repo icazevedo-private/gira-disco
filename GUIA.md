@@ -56,7 +56,7 @@ Depois de qualquer revelação com fichas, **Mudar quem recebe** permite transfe
 ### Ações durante a partida
 
 - **Pular** custa 1 ficha. A equipe mantém a vez e recebe outra música.
-- **Contestar** custa 1 ficha. Escolha a posição da equipe da vez e toque em **Contestar** antes de revelar. Escolha a equipe adversária e um intervalo livre. Outras equipes podem apostar, uma vez cada. Use **Apostas → Retirar** antes de revelar para desfazer uma aposta. No controle digital, a ficha volta à equipe.
+- **Contestar** custa 1 ficha. Escolha a posição da equipe da vez e toque em **Contestar** antes de revelar. Com duas equipes, escolha diretamente o intervalo livre da adversária. Com três ou mais, escolha primeiro a equipe que contesta. Cada equipe adversária pode apostar uma vez. Use **Apostas → Retirar** antes de revelar para desfazer uma aposta. No controle digital, a ficha volta à equipe.
 - **Roubo** acontece quando a equipe da vez erra e outra equipe apostou em uma posição válida. Um acerto da equipe da vez tem prioridade, inclusive em anos iguais. Se houver mais de uma aposta válida, o Gira Disco usa a ordem em que as apostas foram registradas. Apostas resolvidas custam a ficha mesmo quando não ganham.
 - **Comprar carta** custa 3 fichas. Em **Fichas**, escolha a equipe que recebe uma carta extra, ainda não ouvida, diretamente do baralho. A música da rodada permanece a mesma. Se a linha da equipe da vez mudar, escolha a posição novamente. Havendo apostas, essa equipe precisa resolvê-las antes de comprar.
 - **Acertou música e artista?** A equipe da vez ganha 1 ficha mesmo que erre a posição. No controle digital, confirme o acerto na tela de resposta. É possível desfazer o bônus até avançar ou gastar a ficha.
@@ -105,16 +105,20 @@ O leitor processa a câmera e as fotos no próprio aparelho. O código padrão t
 ### Teste no Android
 
 - **[Navegador](https://icazevedo-private.github.io/gira-disco/#dj)**. Na engrenagem, compare **Abrir app pelo Android** (intent para o pacote do player) e **Usar link do player** (HTTPS). O navegador pode exigir um toque mesmo com o gesto. A pausa é manual.
-- **[Gira Disco DJ para Android 8 ou superior](android/Gira-Disco-DJ.apk)**. É um APK experimental assinado para testes, instalado fora da loja só no celular do DJ. Abra o app e permita câmera e notificações. Deixe o player preferido instalado e conectado. O DJ usa o acelerômetro para reconhecer a virada e pede ao Android que abra o link no player. Se o serviço exigir, toque em Play.
+- **[Gira Disco DJ para Android 8 ou superior](android/Gira-Disco-DJ.apk)**. O APK é instalado fora da loja só no celular do DJ. A pausa de 30 segundos é experimental. Abra o app e permita câmera e notificações. Deixe o player preferido instalado e conectado. O DJ usa o acelerômetro para reconhecer a virada e pede ao Android que abra o link no player. Se o serviço exigir, toque em Play.
 
 Para testar a pausa, pare outras mídias antes de começar. O app aguarda até 15 segundos pelo início de áudio. Depois de detectar reprodução, aguarda 30 segundos e envia **Pausar** à mídia ativa do Android. Anúncios também contam. Se a reprodução parar antes, o teste termina. A notificação permite cancelar a pausa. Evite iniciar outro áudio no intervalo, pois o comando pode atingir outro app. O player pode ignorar o comando. Use **Voltar** para ler a próxima carta.
 
 Para comparar, use a mesma carta e confira se o app abriu, se começou a tocar sem toque, se preservou o tempo do YouTube e se pausou. Registre modelo do celular, versão do Android e player. Nenhum resultado é enviado automaticamente.
 
-O APK de teste 1.1 usa nova assinatura temporária. Se já instalou a versão anterior, desinstale apenas o **Gira Disco DJ** antes de instalar a nova. Isso apaga as preferências locais do DJ. O site e sua partida no navegador são independentes.
+A partir da versão 1.2 o APK mantém o certificado e o nome do pacote. Para atualizar, abra o novo APK e toque em **Atualizar**. Se ainda usa a 1.0 ou a 1.1, desinstale apenas o **Gira Disco DJ** uma vez antes de instalar a 1.2 ou posterior. Essa transição apaga as preferências locais do DJ. A partida no navegador é independente.
 
 O APK usa os arquivos locais do jogo e não solicita acesso à internet, microfone, notificações de outros apps ou acessibilidade. A câmera só é usada durante a leitura. O serviço temporário mantém o processamento ativo enquanto acompanha o trecho. A reprodução depende do app de música.
 
 ### Compilar o DJ
 
-Use JDK 17 ou 21, Android SDK Platform 35, Build Tools 35.0.0, Node, OpenSSL e zip. Com `ANDROID_HOME` configurado, rode `bash android/build.sh`. O script testa o tempo e os links do catálogo antes de gerar o APK. Por padrão, a assinatura de teste é temporária. Para reutilizar uma chave própria, configure `DJ_KEYSTORE` e `DJ_PASS` no ambiente. Não inclua chaves nem senhas no repositório.
+Use JDK 17 ou 21, Android SDK Platform 35, Build Tools 35.0.0, Node, sha256sum e zip. Configure `ANDROID_HOME` e execute `bash android/build.sh`. O script testa o tempo e os links do catálogo e confere o certificado antes da compilação e no APK assinado.
+
+- Mantenha `net.giradisco.dj` e aumente `android:versionCode` e `android:versionName` em `android/AndroidManifest.xml` ao preparar cada nova versão.
+- A chave PKCS12 usa o alias `dj`. O diretório de assinatura padrão é `~/.config/gira-disco` ou `$XDG_CONFIG_HOME/gira-disco`. Configure `DJ_SIGNING_DIR` para usar outra pasta protegida. O script lê `Gira-Disco-DJ.p12` e `dj.pass`. Também aceita `DJ_KEYSTORE` e `DJ_PASS_FILE` ou `DJ_PASS` de um gerenciador de segredos.
+- O repositório registra em `android/signer.sha256` o SHA-256 do certificado público. Se o certificado divergir ou a chave estiver ausente, restaure a chave original e a senha em local privado. Nunca gere outra chave como substituição nem publique credenciais ou cópias de segurança no GitHub Pages.

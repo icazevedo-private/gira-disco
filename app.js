@@ -171,7 +171,7 @@ function djHome(message=''){
  '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
  (nativeDJ?'':'<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label>')+'</div>'+
  '<div class="output">'+icon('music')+'<span id="djPlayer">'+h(read('djService',services[0]))+'</span>'+(nativeDJ||shortcutOn()?' · 30 s':'')+'</div>'+
- (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. Para trocar a versão de teste, desinstale o APK anterior. Isso apaga as preferências do DJ. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=14" download>'+icon('download')+'Baixar APK de teste</a></details>':'')+
+ (androidWeb?'<details class="beta"><summary>Testar pausa de 30 s no Android</summary><p>No navegador, pause manualmente. Para testar a pausa com o player aberto, instale o app do DJ no segundo celular. A versão 1.2 inicia a assinatura fixa. Se você usa a 1.0 ou a 1.1, desinstale o DJ antigo uma vez. As preferências do DJ serão apagadas. A partir da 1.2, instale por cima. Ele usa a câmera e envia Pausar à mídia ativa. Evite trocar de app durante o trecho.</p><a class="btn outline full" href="android/Gira-Disco-DJ.apk?v=16" download>'+icon('download')+'Baixar APK do DJ</a></details>':'')+
  (nativeDJ?'<small class="center">A pausa vale para a mídia ativa. Volte ao DJ para ler a próxima carta.</small>':''));
  $('#scanStatus').textContent=message;
 }
@@ -763,6 +763,14 @@ function canBet(team){
 function challenge(){
  const g=game;
  if(!usesChips()||g.reveal||chosen==null)return;
+ if(g.lines.length===2){
+  const opponent=1-g.turn,bet=g.bets.find(b=>b.team===opponent);
+  if(bet)return dialog('Aposta da equipe '+(opponent+1),
+   '<p>'+slotLabel(g.lines[g.turn],bet.slot)+'</p>'+
+   btn('withdraw:'+opponent,'Retirar aposta','outline full')+btn('close','Manter aposta','text full'));
+  if(!canBet(opponent))return dialog('Contestar posição','<p>'+name(opponent)+' está sem fichas para contestar.</p>'+btn('close','Voltar','text full'));
+  return challengeSlots(opponent);
+ }
  dialog('Contestar posição','<p>'+name(g.turn)+' escolheu <b>'+slotLabel(g.lines[g.turn],chosen).toLowerCase()+'</b>. Quem aposta 1 ficha em outro intervalo?</p>'+
  g.lines.map((line,i)=>{
   if(i===g.turn)return '';
@@ -780,7 +788,7 @@ function challengeSlots(team){
   const bet=game.bets.find(b=>b.slot===i);
   const taken=i===chosen?game.turn:bet?.team;
   return btn('stake:'+team+':'+i,slotLabel(line,i)+(taken!=null?'<small>'+name(taken)+'</small>':''),'slot pickSlot',taken!=null?'disabled':'');
- }).join('')+btn('challenge','Voltar','text full'));
+ }).join('')+btn(game.lines.length===2?'close':'challenge','Voltar','text full'));
 }
 function stake(team,slot){
  if(!canBet(team)||!Number.isInteger(slot)||slot<0||slot>game.lines[game.turn].length||slot===chosen||game.bets.some(b=>b.slot===slot))return;
