@@ -143,3 +143,33 @@ dialog ol{padding-left:20px;font-size:16px}dialog li{margin:10px 0}
 dialog .small{white-space:normal}dialog .center{margin:10px auto}
 #code{max-width:min(240px,32svh)}
 @media(max-width:780px){.clipbar .text,.player .text.shortcut{min-height:40px}.player .media{margin-bottom:0}.mystery{width:96px}}
+.secondary{display:flex;align-items:center;gap:20px;margin-top:6px}
+.secondary .text{font-size:16px}
+.dj{max-width:450px;padding-bottom:34px}
+.dj h2{font-size:40px;margin-top:9px}
+.dj p{font-size:16px;margin:10px 0 17px}
+.dj #scanStatus{color:var(--yellow);text-align:center;overflow-wrap:anywhere;font-size:15px}
+.dj #scanStatus:empty,#clipTime:empty{display:none}
+#clipTime{font-weight:750;color:var(--yellow);margin:8px auto}
+.dj label{margin:14px 0 7px}
+.dj select{background:var(--card)}
+.dj .verify{font-size:16px;margin:10px 0 14px;gap:10px}
+.dj .verify input{accent-color:var(--orange);min-height:30px}
+.dj .filepick{position:relative;overflow:hidden;margin:3px auto}
+.filepick input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.filepick:focus-within{outline:2px solid var(--yellow)}
+.djTiming{text-align:center;border-top:1px solid var(--line);margin-top:10px}
+#djButtons .outline{margin-top:10px}
+#djButtons a.primary:hover{background:#ff906e}
+.viewfinder{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:radial-gradient(circle,#40335c,var(--card));border-radius:24px;height:clamp(120px,19svh,186px)}
+.viewfinder .icon{width:58px;height:58px;color:var(--lilac);stroke-width:1.4}
+.viewfinder.success .icon{color:#72e4c0;width:44px;height:44px}
+.success #clipTime{margin:0}
+.viewfinder.scanning{width:min(100%,40svh);aspect-ratio:1;height:auto;margin:auto;background:#080812}
+.viewfinder video{height:100%;width:100%;object-fit:cover}
+.viewfinder.scanning:after{content:'';position:absolute;inset:8%;border:2px solid var(--yellow);border-radius:15px;box-shadow:0 0 0 70px #0006}
+@media(max-width:780px){.secondary,.dj .tag{justify-content:center}.secondary{gap:12px}.secondary .text{font-size:15px}.dj h2,.dj>p{text-align:center}.dj h2{font-size:33px}.dj p{font-size:15px}.dj .tag{margin:6px auto}.dj #scanStatus{margin:9px 0}.secondary .text{margin:0}}
+.testLink{color:var(--lilac);font-weight:750}
+.manualPause[hidden]{display:none}
+.manualPause{margin:8px auto;color:var(--yellow);border:1px solid var(--line)}
+#djButtons{text-align:center}

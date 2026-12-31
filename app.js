@@ -64,14 +64,214 @@ function shortcutUrl(url){
 function jump(url,label,cls='primary full'){
  return '<a class="btn '+cls+'" href="'+h(url)+'" rel="noreferrer">'+icon('play')+label+'</a>'
 }
-function shortcutHelp(){
- const on=read('shortcut',false);
- dialog('Pausa no iPhone','<p>O site não pode pausar outro app. Para tentar pausar pelo iPhone, crie um atalho no app <b>Atalhos</b> com o nome exato <b>Gira Disco 10s</b>.</p>'+
- '<ol><li>Adicione <b>Abrir URLs</b>. Use a variável <b>Entrada do Atalho</b> como URL.</li><li>Adicione <b>Aguardar</b> e defina <b>10 segundos</b>.</li><li>Adicione <b>Reproduzir/Pausar</b> e selecione <b>Pausar</b>.</li></ol>'+
- '<p>Ative abaixo só depois de criar o atalho. A contagem começa ao abrir o link. Carregamento, anúncios e o comportamento do iOS podem mudar o tempo ouvido. O comando atua no áudio ativo do iPhone.</p>'+
- btn('toggleShort',on?'Desativar atalho':'Já criei o atalho • Ativar','primary full')+
- btn('close','Voltar à carta','text full'));
+function pauseLabel(){
+ const kind=read('probe','');
+ return kind?'Pausa experimental • '+(kind==='tone'?'Bipe':'Silêncio'):'Pausa de 10 s no iPhone';
 }
+function shortcutHelp(){
+ const on=read('shortcut',false),probe=read('probe','');
+ dialog('Pausa no iPhone','<p>Esta escolha vale para a partida e o modo DJ neste navegador. A contagem começa ao abrir o link.</p>'+
+ '<h3>Áudio do Safari • experimental</h3><p>Assim que a música começar, volte ao Safari e mantenha esta tela aberta. O player precisa continuar tocando em segundo plano. Após 10 s, o Safari tentará interromper a música. <a class="testLink" href="teste-pausa.html" target="_blank" rel="noopener">Teste antes de ativar</a>.</p>'+
+ (probe?btn('probe:off','Desativar '+(probe==='tone'?'bipe':'silêncio'),'outline full'):'<div class="segments">'+btn('probe:silent','Usar silêncio')+btn('probe:tone','Usar bipe')+'</div>')+
+ '<h3>App Atalhos</h3><p>Crie um atalho chamado <b>Gira Disco 10s</b>.</p>'+
+ '<ol><li>Adicione <b>Abrir URLs</b>. Use a variável <b>Entrada do Atalho</b> como URL.</li><li>Adicione <b>Aguardar</b> e defina <b>10 segundos</b>.</li><li>Adicione <b>Reproduzir/Pausar</b> e selecione <b>Pausar</b>.</li></ol>'+
+ '<p>Ative só depois de criar o atalho. Ele pausa a mídia ativa do iPhone e substitui o teste do Safari. Anúncios e carregamento podem reduzir o trecho.</p>'+
+ btn('toggleShort',on?'Desativar atalho':'Já criei o atalho • Ativar','primary full')+
+ btn('close',screen==='dj'?'Voltar ao DJ':'Voltar à carta','text full'));
+}
+// Match the scanned link against the deck. Only catalog destinations can auto-open.
+const djIndex=new Map();
+for(const song of catalog)for(const [,url] of urls(song))djIndex.set(url,song);
+const services=['YouTube Music','Deezer','YouTube','Spotify','Apple Music'];
+function decodeCard(raw){
+ if(typeof raw!=='string'||raw.length>400)return null;
+ try{
+  const key=cleanUrl(raw),song=djIndex.get(key);
+  const u=new URL(raw),time=u.searchParams.get('t');
+  if(!song){
+   const service=services.find((_,i)=>['music.youtube.com','deezer.com','youtube.com','open.spotify.com','music.apple.com'][i]===new URL(key).hostname.replace(/^www\./,''));
+   if(!service||key!==raw)return null;
+   return {links:[[service,key]],known:false};
+  }
+  const sec=time&&/^\d{1,4}s?$/.test(time)?parseInt(time,10):0;
+  const offset=sec>0&&sec<=song.seconds-CLIP&&song.yt&&key.includes('/watch?v=')?sec:0;
+  const links=urls(song).map(([name,url])=>[name,url+(offset&&name.startsWith('YouTube')?'&t='+offset+(name==='YouTube'?'s':''):'')]);
+  return {links,known:true};
+ }catch{return null}
+}
+let scanToken=0,stream,scanTimer,djCard,clipTimer;
+function stopCamera(){
+ scanToken++;clearTimeout(scanTimer);
+ stream?.getTracks().forEach(t=>t.stop());stream=null;
+ const v=$('#lens');if(v)v.srcObject=null;
+}
+// A valid PCM track with zero samples, not a muted element. The optional
+// tone follows a silent lead-in so the initial tap can prime the element.
+function pauseSample(tone){
+ const hz=16000,n=hz/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+ const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)));
+ const u16=(i,x)=>v.setUint16(i,x,true),u32=(i,x)=>v.setUint32(i,x,true);
+ tag(0,'RIFF');u32(4,b.byteLength-8);tag(8,'WAVEfmt ');u32(16,16);
+ u16(20,1);u16(22,1);u32(24,hz);u32(28,hz*2);u16(32,2);u16(34,16);
+ tag(36,'data');u32(40,n*2);
+ if(tone)for(let i=4000;i<7200;i++)
+  v.setInt16(44+2*i,3100*Math.sin(2*Math.PI*660*i/hz)*Math.sin(Math.PI*(i-4000)/3200)**2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+
+let signal,signalType,pauseTimeout;
+function prepareSignal(kind){
+ if(!['tone','silent'].includes(kind))return;
+ try{
+  if(signalType!==kind){
+   if(signal)URL.revokeObjectURL(signal.src);
+   signal=new Audio(pauseSample(kind==='tone'));signalType=kind;
+  }
+  if(navigator.audioSession)navigator.audioSession.type='playback';
+  return signal;
+ }catch{}
+}
+function primeSignal(){
+ if(read('shortcut',false))return;
+ const audio=prepareSignal(read('probe',''));
+ if(!audio)return;
+ try{
+  audio.play().catch(()=>{});audio.pause();audio.currentTime=0;
+ }catch{}
+}
+function pauseNow(){
+ const clock=$('#clipTime');if(!clock)return;
+ stopClock();
+ if(prepareSignal(read('probe','')||'silent'))attemptPause(clock,Date.now());
+ else clock.textContent='Áudio indisponível. Pause no player.';
+}
+function attemptPause(clock,end){
+ if(!clock.isConnected||!signal||Date.now()-end>1500){
+  clock.textContent='A contagem atrasou. Pause a música.';return;
+ }
+ if(document.hidden){clock.textContent='O Safari estava em segundo plano. Tente pausar agora.';return}
+ const failed=()=>{clock.textContent='O navegador bloqueou o áudio. Pause a música.'};
+ try{
+  signal.currentTime=0;clock.textContent='Confira se a música parou.';
+  signal.play().catch(failed);
+  pauseTimeout=setTimeout(()=>{signal.pause()},1400);
+ }catch{failed()}
+}
+function stopClock(){
+ clearInterval(clipTimer);clearTimeout(pauseTimeout);signal?.pause();
+ const clock=$('#clipTime');if(clock)clock.textContent='';
+}
+function startClock(manual=true){
+ stopClock();
+ const clock=$('#clipTime');if(!clock)return;
+ const indirect=read('probe','')&&!read('shortcut',false);
+ const button=$('[data-go="pauseNow"]');if(button)button.hidden=false;
+ if(indirect&&manual)primeSignal();
+ const end=Date.now()+CLIP*1000;
+ function tick(){
+  const n=Math.ceil((end-Date.now())/1000);
+  if(!clock.isConnected||n<=0)clearInterval(clipTimer);
+  if(n<=0&&indirect)return attemptPause(clock,end);
+  clock.textContent=n>0?n+(indirect?' s • mantenha o Safari aberto':' s • contando desde a abertura'):read('shortcut',false)?'Tempo! Confira se o atalho pausou.':'Tempo! Pause a música.';
+ }
+ clipTimer=setInterval(tick,250);tick();
+}
+const pauseButton=()=>btn('pauseNow',icon('stop')+' Tentar pausar agora','small manualPause',read('probe','')?'':'hidden');
+const clockLabel='<small id="clipTime" role="timer"></small>';
+function djHome(message=''){
+ stopCamera();djCard=null;
+ const pref=read('djService',services[0]);
+ page('dj','<div class="tag"><i></i> SEGUNDO CELULAR</div><h2>Modo DJ</h2>'+
+ '<p>No celular da partida, toque em <b>QR do DJ</b>. Aqui, escolha onde ouvir e aponte a câmera para o código.</p>'+
+ '<div id="djStage"><div class="viewfinder">'+icon('qr')+'</div></div>'+
+ '<p id="scanStatus" role="status"></p>'+
+ '<label for="djService">Tocar com</label><select id="djService">'+services.map(s=>'<option '+(s===pref?'selected':'')+'>'+s+'</option>').join('')+'</select>'+
+ '<label class="verify"><input type="checkbox" id="djAuto" '+(read('djAuto',true)?'checked':'')+'>Abrir ao reconhecer a carta</label>'+
+ '<div id="djButtons">'+btn('scan',icon('qr')+' Abrir câmera','primary full')+
+ '<label class="btn text full filepick">Ler QR de uma foto<input type="file" id="photo" accept="image/*"></label></div>'+
+ '<div class="djTiming">'+btn('shortcut',read('shortcut',false)?'Atalho de 10 s ativo • Configurar':pauseLabel(),'text')+
+ '<small>'+(read('shortcut',false)?'O atalho tenta pausar a mídia ativa.':read('probe','')?'Volte ao Safari assim que a faixa começar. Mantenha a página aberta até o fim dos 10 s.':'O cronômetro conta 10 s desde a abertura. Pause a música no player.')+'</small></div>');
+ $('#scanStatus').textContent=message;
+}
+function pixels(image,w,h,centered){
+ const cw=centered?Math.min(w,h):w,ch=centered?cw:h,ratio=Math.min(1,900/Math.max(cw,ch));
+ const canvas=document.createElement('canvas');
+ const x=canvas.width=Math.max(1,Math.round(cw*ratio)),y=canvas.height=Math.max(1,Math.round(ch*ratio));
+ const c=canvas.getContext('2d',{willReadFrequently:true});
+ c.drawImage(image,(w-cw)/2,(h-ch)/2,cw,ch,0,0,x,y);
+ return jsQR(c.getImageData(0,0,x,y).data,x,y,{inversionAttempts:'dontInvert'})?.data;
+}
+function djResult(card,auto=false){
+ stopCamera();stopClock();djCard=card;
+ const pref=$('#djService').value,match=card.links.find(([name])=>name===pref);
+ const [service,url]=match||card.links[0],short=read('shortcut',false)&&card.known;
+ const href=short?shortcutUrl(url):url;
+ $('#djStage').innerHTML='<div class="viewfinder success">'+icon('check')+'<b>'+(card.known?'Carta reconhecida':'Link fora do baralho')+'</b>'+clockLabel+'</div>';
+ $('#scanStatus').textContent=!card.known?'Confira o link antes de abrir. '+url:!match?'Sem link para '+pref+'. Você pode usar '+service+'.':read('probe','')?'Abra a faixa e volte ao Safari assim que começar.':'Se o app não abrir, toque no botão abaixo.';
+ $('#djButtons').innerHTML=jump(href,short?'Atalho • '+service:'Abrir '+service)+pauseButton()+btn('scan',icon('qr')+' Ler próxima carta','outline full');
+ if(auto&&card.known&&match&&$('#djAuto').checked){
+  // A separate target keeps the scanner available if the OS opens a web player.
+  const a=$('#djButtons a');
+  a.target='_blank';a.rel='noopener noreferrer';a.click();a.removeAttribute('target');
+ }
+}
+async function scan(){
+ stopCamera();stopClock();djCard=null;
+ const token=scanToken;
+ if(!navigator.mediaDevices?.getUserMedia)return djHome('Sem câmera neste navegador. Use o Safari ou escolha uma foto.');
+ $('#djStage').innerHTML='<div class="viewfinder scanning"><video id="lens" autoplay muted playsinline></video></div>';
+ $('#djButtons').innerHTML=btn('scanExit','Fechar câmera','outline full');
+ const v=$('#lens'),msg=$('#scanStatus');
+ msg.textContent='Aguardando permissão para usar a câmera…';
+ try{
+  const result=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false});
+  if(token!==scanToken){result.getTracks().forEach(t=>t.stop());return}
+  stream=result;v.muted=true;v.srcObject=result;
+  result.getVideoTracks()[0]?.addEventListener('ended',()=>{if(token===scanToken)djHome('A câmera foi interrompida. Tente novamente.')});
+  await v.play();
+  if(token!==scanToken)return;
+  msg.textContent='Centralize o QR do DJ na moldura.';
+  function frame(){
+   if(token!==scanToken)return;
+   try{
+    if(v.readyState>=2&&v.videoWidth&&v.videoHeight&&!modal.open){
+     const raw=pixels(v,v.videoWidth,v.videoHeight,true);
+     if(raw){
+      const card=decodeCard(raw);
+      if(card)return djResult(card,true);
+      msg.textContent='QR desconhecido. Use o QR do DJ do Gira Disco.';
+     }
+    }
+   }catch{return djHome('Erro de leitura. Tente usar uma foto do QR.')}
+   scanTimer=setTimeout(frame,160);
+  }
+  frame();
+ }catch(err){
+  if(token===scanToken)djHome(err.name==='NotAllowedError'?'Permita o uso da câmera nos ajustes do site ou escolha uma foto.':'Câmera indisponível. Feche outros apps que usam a câmera ou escolha uma foto.');
+ }
+}
+async function readPhoto(file){
+ if(!file)return;
+ const token=scanToken,src=URL.createObjectURL(file);
+ $('#scanStatus').textContent='Lendo foto…';
+ try{
+  const img=new Image();img.src=src;await img.decode();
+  if(token!==scanToken)return;
+  const card=decodeCard(pixels(img,img.naturalWidth,img.naturalHeight,false));
+  if(!card)throw Error();
+  djResult(card,true);
+ }catch{if(token===scanToken)djHome('Não reconheci a carta. Recorte a foto ao redor do QR e tente de novo.')}
+ finally{URL.revokeObjectURL(src)}
+}
+function hideScanner(){
+ if(screen==='dj'&&($('#lens')||$('#scanStatus')?.textContent==='Lendo foto…'))djHome('Leitura interrompida. Abra a câmera para continuar.');
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hideScanner()});
+window.addEventListener('pagehide',hideScanner);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#djButtons a,.media a.primary'))startClock(e.isTrusted||!signal);
+});
+
 function controls(s){
  const local=files.has(s.id),available=!!s.yt,first=urls(s,game.seed)[0];
  const shortcut=available&&read('shortcut',false)&&!local;
@@ -79,13 +279,13 @@ function controls(s){
   shortcut?jump(shortcutUrl(first[1]),'Atalho de 10 s'):
   jump(first[1],first[0]);
  const guide=local?'Trecho de até 10 s do seu arquivo.':shortcut?'O atalho tentará pausar o YouTube Music.':
- available?'Só o DJ deve olhar a tela do player.':'Abra o link sem mostrar a tela aos jogadores.';
+ read('probe','')?'Assim que a música começar, volte aqui e mantenha o Safari aberto.':available?'Só o DJ deve olhar a tela do player.':'Abra o link sem mostrar a tela aos jogadores.';
  return '<div class="mystery">'+record+'</div><h2>Que ano é esse?</h2><p id="guide">'+guide+'</p>'+
  '<div class="media">'+go+
  (local?btn('play',icon('play')+' Ouvir agora','small'):'')+
  btn('qr',icon('qr')+' QR do DJ','small')+btn('open',icon('out')+' Opções','small')+
- '</div>'+(available||local?'<div class="clipbar">'+btn('reroll','Outro trecho','text')+'<span>·</span>'+btn('begin',game.seed?'Do início':'Início aleatório','text')+'</div>':'')+
- (available&&!local?btn('shortcut',shortcut?'Configurar atalho':'Pausa de 10 s no iPhone','text shortcut'):'');
+ '</div>'+(!local?clockLabel+pauseButton():'')+(available||local?'<div class="clipbar">'+btn('reroll','Outro trecho','text')+'<span>·</span>'+btn('begin',game.seed?'Do início':'Início aleatório','text')+'</div>':'')+
+ (available&&!local?btn('shortcut',shortcut?'Configurar atalho':pauseLabel(),'text shortcut'):'');
 }
 const link=(label,url)=>'<a class="btn small" target="_blank" rel="noopener noreferrer" href="'+h(url)+'">'+label+icon('out')+'</a>';
 const star='<svg class="star" viewBox="0 0 50 60" aria-hidden="true"><path fill="currentColor" d="M25 0Q28 27 50 30Q28 33 25 60Q22 33 0 30Q22 27 25 0"/></svg>';
@@ -96,18 +296,18 @@ function header(){
  '<nav>'+(screen==='home'?btn('library',icon('book')+'Acervo','plain'):btn('home',icon('back')+' Início','plain'))+btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+'</nav>';
 }
 function page(name,html){
- stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
+ stopCamera();stopClock();stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
  window.scrollTo(0,0);
 }
 function home(){
  if(game?.done)game=null;chosen=null;
  page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL BRASILEIRO</div><h1>Que ano<br>é <em>esse?</em></h1><p>Ouça a música e descubra onde ela entra na linha do tempo.</p><div class="actions">'+
  btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
- btn('cards',icon('cards')+'Só cartas','outline')+'</div>'+(game?btn('new','Começar nova partida','text'):'')+'</div>'+art+
+ btn('cards',icon('cards')+'Só cartas','outline')+'</div><div class="secondary">'+btn('dj',icon('qr')+'Modo DJ','text')+(game?btn('new','Começar nova partida','text'):'')+'</div></div>'+art+
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Toque em YouTube Music ou use o QR do DJ com a câmera de outro celular. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>O YouTube Music continua tocando até você pausar. No iPhone, é possível testar a pausa pelo Atalhos. Para ouvir 10 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios” e toque em “Virar e tocar”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Toque em YouTube Music ou toque em QR do DJ. No outro celular, abra Modo DJ, escolha o serviço e toque em Abrir câmera. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Em Opções, escolha Deezer ou YouTube. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>O YouTube Music continua tocando até você pausar. No iPhone, é possível testar a pausa pelo Atalhos. Para ouvir 10 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios” e toque em “Virar e tocar”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
 function setup(m){
@@ -201,7 +401,7 @@ function celebrate(){
 }
 function openMedia(qr=false,index=0){
  const links=urls(get(game.card),game.seed),[label,url]=links[index];
- dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">Use a câmera comum de outro celular. Só o DJ deve ver a tela do player.</p>':'<p>O serviço pode exibir título e ano. Passe o celular ao DJ e volte ao jogo depois de iniciar a faixa.</p>')+
+ dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">No outro celular, abra Modo DJ e toque em Abrir câmera. A câmera comum também funciona.</p>':'<p>O serviço pode exibir título e ano. Passe o celular ao DJ e volte ao jogo depois de iniciar a faixa.</p>')+
  (qr&&links.length>1?'<div class="segments services">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
  '<div class="links">'+(qr?link(label,url):links.map(v=>link(...v)).join(''))+'</div>'+
  (!qr&&!files.has(game.card)?btn('flip',icon('flip')+' Virar e abrir','outline full'):'')+
@@ -272,7 +472,7 @@ async function trigger(){
  if(!local){
  const url=$('#destination')?.value||urls(get(id),game.seed)[0][1];
  if(!urls(get(id),game.seed).some(l=>l[1]===url))return;
- modal.close();location.assign(url);return;
+ modal.close();startClock();location.assign(read('shortcut',false)&&get(id).yt?shortcutUrl(url):url);return;
  }
  const buffer=await local;if(job!==token||id!==game.card)return;
  modal.close();
@@ -378,6 +578,9 @@ function bulk(input){
 }
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.id==='djService'){save('djService',el.value);if(djCard)djResult(djCard)}
+ if(el.id==='djAuto')save('djAuto',el.checked);
+ if(el.id==='photo')readPhoto(el.files[0]);
  if(el.id==='period'){period=el.value;options()}
  if(el.id==='source'){source=el.value;options()}
  if(el.id==='attach'&&el.files.length){
@@ -395,7 +598,7 @@ document.addEventListener('click',async e=>{
  case 'home':home();break;
  case 'library':query='';tab='all';library();break;
  case 'tab':tab=arg;query='';library();break;
- case 'help':help();break;
+ case 'help':if($('#lens'))djHome();help();break;
  case 'new':setup('play');break;
  case 'cards':setup('cards');break;
  case 'again':setup(game.mode);break;
@@ -411,8 +614,15 @@ document.addEventListener('click',async e=>{
  case 'reveal':reveal();break;
  case 'qr':openMedia(true);break;
  case 'clock':markTen(el);break;
- case 'shortcut':shortcutHelp();break;
- case 'toggleShort':save('shortcut',!read('shortcut',false));round();break;
+ case 'pauseNow':pauseNow();break;
+ case 'shortcut':if($('#lens'))djHome();stopClock();shortcutHelp();break;
+ case 'probe':
+ case 'toggleShort':
+ save('probe',action==='probe'&&arg!=='off'?arg:'');
+ save('shortcut',action==='toggleShort'&&!read('shortcut',false));if(screen==='dj'){const card=djCard;djHome();if(card)djResult(card)}else round();break;
+ case 'dj':djHome();break;
+ case 'scan':primeSignal();scan();break;
+ case 'scanExit':djHome();break;
  case 'reroll':game.seed=roll(game.seed);round();notice('Novo ponto de início sorteado.');break;
  case 'begin':game.seed=game.seed?0:roll();round();notice(game.seed?'Início aleatório.':'O próximo toque começa do início.');break;
  case 'service':disarm();openMedia(true,+arg);break;
@@ -439,5 +649,5 @@ document.addEventListener('click',async e=>{
  batch=[];tab='local';query='';library();break;
  }
 });
-home();
+if(location.hash==='#dj')djHome();else home();
 connect().then(()=>storeFiles('getAllKeys')).then(ids=>{files=new Set(ids);if(screen==='library')results()}).catch(()=>notice('Armazenamento local de áudio indisponível.'));

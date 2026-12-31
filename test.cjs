@@ -7,7 +7,7 @@ w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEven
 let started=0, lastStart;w.AudioContext=class {state='running';async resume(){}async decodeAudioData(){return {duration:142.5}}createBufferSource(){return {start:(...args)=>{started++;lastStart=args},connect(){},stop(){}}}};
 w.DeviceOrientationEvent=class{static async requestPermission(){return 'granted'}};w.isSecureContext=true;
 w.addEventListener('error',e=>{throw e.error})
-const run=s=>w.eval(s);run(['songs.js','qr.js','app.js'].map(read).join('\n;\n')+';window.api={base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
+const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={startClock,decodeCard,djResult,base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const b=api.base,ids=b.map(s=>s.id);
 assert.equal(b.length,323);
@@ -43,8 +43,66 @@ assert.throws(()=>api.cleanUrl('https://youtube.com.evil.example/watch?v=1234567
 assert.throws(()=>api.cleanUrl('javascript:alert(1)'));assert.equal(api.cleanUrl('https://youtu.be/12345678901'),'https://www.youtube.com/watch?v=12345678901');
 for(let i=0;i<b.length;i++)for(let n=0;n<24;n++){const line=ids.slice(0,23);assert.equal(api.valid(line,n,b[i].year),line.slice(0,n).every(id=>api.get(id).year<=b[i].year)&&line.slice(n).every(id=>api.get(id).year>=b[i].year))}
 console.log('catalog OK, 7752 interval tests OK')
+async function checkDJ(){
+ const d=w.document,find=s=>d.querySelector(s),change=(el)=>el.dispatchEvent(new w.Event('change',{bubbles:true}));
+ const sample=api.urls(b[80],.42),url=sample[0][1],opened=[];
+ const record=e=>{const a=e.target.closest('a');if(a){e.preventDefault();opened.push(a.href)}};
+ d.addEventListener('click',record);
+ assert(!api.decodeCard('javascript:alert(1)'));assert(!api.decodeCard('https://evil.com/track/123'));
+ assert(!api.decodeCard('https://music.youtube.com.evil.com/watch?v=12345678901'));
+ assert.equal(api.decodeCard('https://music.youtube.com/watch?v=12345678901').known,false);
+ assert.equal(api.decodeCard(url+'&extra=123').links[0][1],url);
+ const q=w.qrcode(0,'M');q.addData(url);q.make();let size=(q.getModuleCount()+8)*5;
+ const image=new Uint8ClampedArray(size*size*4).fill(255);
+ for(let y=20;y<size-20;y++)for(let x=20;x<size-20;x++)if(q.isDark(Math.floor(y/5)-4,Math.floor(x/5)-4))image.fill(0,(y*size+x)*4,(y*size+x)*4+3);
+ w.HTMLCanvasElement.prototype.getContext=()=>({drawImage(){},getImageData(){return {data:image}}});
+ const video=w.HTMLVideoElement.prototype;
+ for(const [key,value] of Object.entries({videoWidth:size,videoHeight:size,readyState:3}))Object.defineProperty(video,key,{value});
+ video.play=async()=>{};
+ let stopped=0;const track={stop(){stopped++},addEventListener(){}};
+ const media={getTracks:()=>[track],getVideoTracks:()=>[track]};
+ w.navigator.mediaDevices={getUserMedia:async opts=>{assert.equal(opts.audio,false);return media}};
+ click('dj');assert.equal(find('#djService').value,'YouTube Music');
+ find('#djService').value='Deezer';change(find('#djService'));click('scan');await wait(40);
+ assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,1);assert.equal(opened[0],sample[1][1]);
+ assert.match(find('#clipTime').textContent,/10 s/);
+ // Exercise the optional interruption timer without playing external audio.
+ const realNow=w.Date.now,realInterval=w.setInterval;
+ let simulated=0,tick,attempts=0;
+ Object.defineProperty(d,'hidden',{configurable:true,value:false});
+ w.Date.now=()=>simulated;w.setInterval=fn=>{tick=fn;return 0};
+ w.URL.createObjectURL=()=> 'blob:probe';w.URL.revokeObjectURL=()=>{};
+ w.Audio=class{play(){attempts++;return Promise.resolve()}pause(){}};
+ click('shortcut');click('probe:silent');api.startClock();assert.equal(attempts,1);
+ simulated=9900;tick();assert.equal(attempts,1);
+ simulated=10000;tick();assert.equal(attempts,2);
+ api.startClock();simulated=26500;tick();assert.equal(attempts,3);
+ assert.match(find('#clipTime').textContent,/atrasou/);
+ Object.defineProperty(d,'hidden',{configurable:true,value:true});
+ api.startClock();simulated+=10000;tick();assert.equal(attempts,4);
+ delete d.hidden;Object.defineProperty(d,'hidden',{configurable:true,value:false});
+ click('pauseNow');assert.equal(attempts,5);
+ w.Date.now=realNow;w.setInterval=realInterval;
+ click('shortcut');click('toggleShort');assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[1][1]);
+ click('scan');await wait(40);assert.equal(new URL(opened[1]).searchParams.get('text'),sample[1][1]);
+ click('shortcut');click('toggleShort');click('home');click('dj');assert.equal(find('#djService').value,'Deezer');
+ find('#djService').value='YouTube';change(find('#djService'));find('#djAuto').click();
+ click('scan');await wait(40);assert.equal(opened.length,2);assert.equal(find('#djButtons a').href,sample[2][1]);
+ find('#djAuto').click();find('#djService').value='Spotify';change(find('#djService'));
+ const noSpotify=b.find(s=>!s.sp);
+ api.djResult(api.decodeCard(api.urls(noSpotify)[0][1]),true);assert.equal(opened.length,2);
+ assert.equal(find('#djButtons a').href,api.urls(noSpotify)[0][1]);
+ api.djResult(api.decodeCard('https://music.youtube.com/watch?v=12345678901'),true);assert.equal(opened.length,2);
+ w.navigator.mediaDevices.getUserMedia=async()=>{throw new w.DOMException('denied','NotAllowedError')};
+ click('scan');await wait(15);assert.match(find('#scanStatus').textContent,/Permita/);
+ let release;const prev=stopped;w.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>release=resolve);
+ click('scan');click('home');release(media);await wait(15);assert.equal(stopped,prev+1);assert(!find('#lens'));
+ d.removeEventListener('click',record);
+ console.log('DJ camera simulation and real QR image decoding, preferred service, fallback, timer, shortcuts, denied permission and cleanup OK')
+}
+
 async function main(){
- await wait(50);click('new');click('num:2');click('target:3');click('start');let g=api.game();
+ await wait(50);await checkDJ();click('new');click('num:2');click('target:3');click('start');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
  const primary=()=>w.document.querySelector('.media a.primary').href;
  const first=primary();assert(first.includes('music.youtube.com/watch?v=')&&first.includes('&t='));
@@ -79,7 +137,11 @@ async function main(){
  const q=w.qrcode(0,'M');q.addData(url);q.make();let size=(q.getModuleCount()+8)*4;
  const image=new Uint8ClampedArray(size*size*4).fill(255);
  for(let y=16;y<size-16;y++)for(let x=16;x<size-16;x++){if(q.isDark((y>>2)-4,(x>>2)-4))image.fill(0,(y*size+x)*4,(y*size+x)*4+3)}
- assert.equal(jsQR(image,size,size)?.data,url);checks++;
+ const decoded=jsQR(image,size,size)?.data;
+ assert.equal(decoded,url);
+ const dj=api.decodeCard(decoded);assert(dj?.known,url);
+ assert.equal(dj.links[0][1],api.urls(s,url.includes('/watch?')?.43:0)[0][1]);
+ assert.equal(dj.links[1][1],api.urls(s)[1][1]);checks++;
  }
  console.log(checks,'QR roundtrips OK');w.close()
 }

@@ -37,3 +37,15 @@ Arquivos pessoais ficam no IndexedDB do navegador, e cartas pessoais, preferênc
 O site é estático e não exige compilação. Use Node 24, execute `npm install` e `npm test`. Os testes usam DOM, sensor e reprodutor simulados e um decodificador de QR independente. Para testar visualmente, sirva o diretório por HTTP e abra `layout-test.html`. Para o sensor, use um dispositivo com navegador compatível e HTTPS.
 
 Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
+
+## Modo DJ
+
+No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=3#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+
+O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
+
+O ponto sorteado é preservado entre os links de YouTube Music e YouTube. Mantenha o QR padrão para transmitir o tempo. Deezer, Spotify e Apple Music usam links de faixa sem tempo. Se faltar o serviço preferido, escolha outro serviço ou abra a alternativa sugerida.
+
+A configuração de pausa vale para os dois modos neste navegador. Por padrão o cronômetro só marca o tempo. Além do Atalhos, há uma [página de teste](https://icazevedo-private.github.io/gira-disco/teste-pausa.html) de interrupção por áudio. Se funcionar no seu aparelho, ative **Usar silêncio** ou **Usar bipe**. São tentativas experimentais. O navegador pode bloquear a abertura automática ou suspender a página durante o prazo de 10 segundos. O botão de abertura manual reinicia a contagem.
+
+**No iPhone**, volte ao Safari assim que a música começar e mantenha o site visível até o final. O serviço precisa continuar tocando em segundo plano. O jogo evita tentar uma interrupção atrasada e oferece **Tentar pausar agora** para repetir a tentativa manualmente. O teste positivo no primeiro plano não garante que o áudio de outro app ficará pausado.
