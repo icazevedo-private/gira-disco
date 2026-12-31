@@ -1,0 +1,57 @@
+name: Assinar APK do Gira Disco DJ
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/dj-android.yml
+      - android/build.sh
+      - android/AndroidManifest.xml
+      - android/*.java
+      - android/signer.sha256
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && github.repository == 'icazevedo-private/gira-disco'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Preparar o SDK e conferir o certificado publicado
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          "$tools/apksigner" verify --print-certs android/Gira-Disco-DJ.apk > "$RUNNER_TEMP/previous.txt"
+          test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/previous.txt")" = "$(cat android/signer.sha256)"
+          # Rebuild this version in a clean directory, without replacing the published APK.
+          mv android/Gira-Disco-DJ.apk "$RUNNER_TEMP/previous.apk"
+      - name: Compilar, assinar e conferir a identidade do DJ
+        shell: bash
+        env:
+          DJ_KEYSTORE_BASE64: ${{ secrets.DJ_KEYSTORE_BASE64 }}
+          DJ_PASS: ${{ secrets.DJ_PASS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DJ_KEYSTORE_BASE64:?Falta DJ_KEYSTORE_BASE64}" "${DJ_PASS:?Falta DJ_PASS}"
+          export DJ_SIGNING_DIR
+          DJ_SIGNING_DIR=$(mktemp -d "$RUNNER_TEMP/dj.XXXXXXXX")
+          trap 'rm -rf "$DJ_SIGNING_DIR"' EXIT
+          printf '%s' "$DJ_KEYSTORE_BASE64" | base64 --decode > "$DJ_SIGNING_DIR/Gira-Disco-DJ.p12"
+          printf '%s' "$DJ_PASS" > "$DJ_SIGNING_DIR/dj.pass"
+          unset DJ_KEYSTORE_BASE64 DJ_PASS
+          bash android/build.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Gira-Disco-DJ-${{ github.run_number }}
+          path: android/Gira-Disco-DJ.apk
+          if-no-files-found: error
+          retention-days: 7
