@@ -1,0 +1,6 @@
+{
+ "name":"gira-disco",
+ "private":true,
+ "scripts":{"test":"node test.cjs"},
+ "devDependencies":{"fake-indexeddb":"6.2.9","jsdom":"31.3.0","jsqr":"1.4.0"}
+}

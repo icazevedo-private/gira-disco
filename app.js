@@ -1,0 +1,372 @@
+'use strict';
+const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog');
+const icons={
+ play:'<path d="M6 4v16l13-8Z" fill="currentColor"/>',
+ cards:'<rect x="8" y="4" width="12" height="16" rx="2" transform="rotate(12 14 12)"/><path d="M7 5 3 6l2 14 7-1"/>',
+ plus:'<path d="M5 12h14M12 5v14"/>',
+ book:'<path d="M4 4v16M9 4v16M14 5l5-1 3 15-5 1z"/>',
+ help:'<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .3-1 1.7M12 17h.01"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ back:'<path d="m11 5-7 7 7 7M4 12h16"/>',
+ next:'<path d="m13 5 7 7-7 7M4 12h16"/>',
+ check:'<path d="m4 12 5 5L20 6"/>',
+ qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 20v1M21 14h.01"/>',
+ flip:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 19h2M3 8Q-1 12 3 16M21 8q4 4 0 8"/>',
+ out:'<path d="M9 5H4v15h15v-5M11 13 21 3M13 3h8v8"/>',
+ music:'<path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2.6"/><ellipse cx="18" cy="16" rx="3" ry="2.6"/>',
+ skip:'<path d="M5 5v14l11-7zM19 5v14"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>'
+};
+function icon(name){return '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+icons[name]+'</svg>'}
+function btn(action,label,style='',extra=''){return '<button type="button" class="'+style+'" data-go="'+action+'" '+extra+'>'+label+'</button>'}
+const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function read(k,f){try{return JSON.parse(localStorage.getItem('gira.'+k))??f}catch{return f}}
+function save(k,v){try{localStorage.setItem('gira.'+k,JSON.stringify(v));return true}catch{notice('O navegador não conseguiu salvar os dados.');return false}}
+let timer;
+const statusBox=$('#toast');
+function notice(msg){clearTimeout(timer);const toast=$('#toast');if(!toast)(modal.open?modal:document.body).append(statusBox);else if(modal.open!==modal.contains(toast))(modal.open?modal:document.body).append(toast);$('#toast').textContent=msg;timer=setTimeout(()=>$('#toast').textContent='',4500)}
+function dialog(title,content){
+ if(modal.contains(statusBox))document.body.append(statusBox);
+ modal.innerHTML='<div class="row"><h2 id="dialogTitle">'+title+'</h2>'+btn('close',icon('close'),'circle','aria-label="Fechar"')+'</div>'+content;
+ if(!modal.open)modal.showModal();modal.scrollTop=0;
+}
+const base=SONGS.map(([year,title,artist,dz,album,sp,am,isrc],i)=>({id:'b'+i,year,title,artist,dz,album,sp,am,isrc}));
+let custom=read('personal',[]), game=read('game',null), screen, mode, num, target, source, chosen, period, query='', tab='all', files=new Set();
+const all=()=>base.concat(custom), get=id=>all().find(s=>s.id===id);
+function urls(s){
+ if(s.url)return [['Abrir faixa',s.url]];
+ const links=[];
+ if(s.sp)links.push(['Spotify','https://open.spotify.com/track/'+s.sp]);
+ if(s.am)links.push(['Apple Music','https://music.apple.com/br/song/'+s.am]);
+ if(s.dz)links.push(['Deezer','https://www.deezer.com/track/'+s.dz]);
+ return links;
+}
+const link=(label,url)=>'<a class="btn small" target="_blank" rel="noopener noreferrer" href="'+h(url)+'">'+label+icon('out')+'</a>';
+const star='<svg class="star" viewBox="0 0 50 60" aria-hidden="true"><path fill="currentColor" d="M25 0Q28 27 50 30Q28 33 25 60Q22 33 0 30Q22 27 25 0"/></svg>';
+const record='<div class="record"><div class="label"></div></div>';
+const art='<div class="art" aria-hidden="true"><div class="album">'+record+'<img src="cover.svg" alt=""></div>'+star+star+star+'</div>';
+function header(){
+ $('header').innerHTML=btn('home','<img src="disco.svg" width="39" height="39" alt=""> Gira Disco','brand')+
+ '<nav>'+(screen==='home'?btn('library',icon('book')+'Acervo','plain'):btn('home',icon('back')+' Início','plain'))+btn('help',icon('help')+'<span>Como jogar</span>','plain help','aria-label="Como jogar"')+'</nav>';
+}
+function page(name,html){
+ stop();if(modal.open)modal.close();screen=name;header();main.className=name;main.innerHTML=html;
+ window.scrollTo(0,0);
+}
+function home(){
+ if(game?.done)game=null;chosen=null;
+ page('home','<section class="hero"><div class="copy"><div class="tag"><i></i> JOGO MUSICAL BRASILEIRO</div><h1>Que ano<br>é <em>esse?</em></h1><p>Ouça a música e descubra onde ela entra na linha do tempo.</p><div class="actions">'+
+ btn(game?'resume':'new',icon('play')+(game?'Continuar':'Nova partida'),'primary')+
+ btn('cards',icon('cards')+'Só cartas','outline')+'</div>'+(game?btn('new','Começar nova partida','text'):'')+'</div>'+art+
+ '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
+}
+function help(){
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>O DJ abre a faixa em outro celular pelo QR da câmera comum. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>Para tocar aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios” e toque em “Virar e tocar”. Com a tela ligada, vire o aparelho para baixo ou use a contagem.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+}
+window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){disarm();if(modal.open)modal.close()}});
+function setup(m){
+ mode=m;num=2;target=10;period='';source='all';options();
+}
+function pool(){
+ const songs=source==='base'?base:source==='local'?all().filter(x=>files.has(x.id)):source==='mine'?custom:all();
+ return songs.filter(s=>!period||Math.floor(s.year/10)*10===+period);
+}
+function options(){
+ const choices=(a,v,list)=>'<div class="segments">'+list.map(i=>btn(a+':'+i,i,i===v?'selected':'','aria-pressed="'+(v===i)+'"')).join('')+'</div>';
+ const count=pool().length, min=mode==='cards'?1:num+target-1;
+ const periods=[...new Set(all().map(s=>Math.floor(s.year/10)*10))].sort().reverse();
+ dialog(mode==='cards'?'Só cartas':'Nova partida',(mode==='play'?'<h3>Jogadores ou equipes</h3>'+choices('num',num,[1,2,3,4,5,6])+'<h3>Meta de cartas por pessoa</h3>'+choices('target',target,[3,5,7,10]):'')+
+ '<label>Baralho<select id="source">'+[['all','Tudo'],['base','Brasil • 323 cartas'],['mine','Minhas cartas • '+custom.length],['local','Meus áudios • '+files.size]].map(([v,t])=>'<option value="'+v+'" '+(v===source?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ '<label>Década<select id="period"><option value="">Todas as épocas</option>'+periods.map(d=>'<option '+(+period===d?'selected':'')+' value="'+d+'">Anos '+d+'</option>').join('')+'</select></label>'+
+ '<p>'+count+' cartas disponíveis.'+(count<min?' Selecione pelo menos '+min+' para este modo.':'')+'</p>'+
+ (game&&!game.done?'<p class="warning">Começar substitui a partida salva.</p>':'')+btn('start',icon('play')+' Começar','primary full',count<min?'disabled':'')+
+ (source==='local'||source==='mine'?btn('library','Abrir acervo','text full'):''));
+}
+function shuffle(arr){
+ for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[j],arr[i]]=[arr[i],arr[j]]}return arr;
+}
+function start(){
+ const deck=shuffle(pool().map(s=>s.id));
+ if(deck.length<(mode==='cards'?1:num+target-1))return;
+ game={mode,deck,target,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
+ draw();
+}
+function draw(){
+ if(!game.deck.length){finish();return}
+ game.card=game.deck.pop();game.reveal=false;game.hit=false;chosen=null;round();
+}
+function valid(line,i,year){return i>=0&&i<=line.length&&(!i||get(line[i-1]).year<=year)&&(i===line.length||get(line[i]).year>=year)}
+function reveal(){
+ const g=game;if(g.reveal)return;
+ if(g.mode==='play'){
+ const line=g.lines[g.turn];
+ if(chosen==null)return;
+ g.hit=valid(line,chosen,get(g.card).year);
+ if(g.hit)line.splice(chosen,0,g.card);
+ }
+ g.reveal=true;round();if(g.hit)celebrate();
+}
+const name=i=>game.lines.length===1?'Você':'Equipe '+(i+1);
+function round(){
+ const g=game,s=get(g.card),cards=g.mode==='cards',line=g.lines[g.turn],won=line&&line.length>=g.target;
+ save('game',g);
+ const title=cards?'Só cartas':g.lines.length===1?'Sua vez':'Vez da equipe '+(g.turn+1);
+ const info=cards?'Carta '+(g.total-g.deck.length)+' de '+g.total:line.length+' / '+g.target+' cartas';
+ const media=urls(s);
+ const player='<div class="mystery">'+record+'</div><h2>Que ano é esse?</h2><p id="guide">'+(files.has(s.id)?'Seu áudio está pronto.':'Peça ao DJ para abrir a faixa sem mostrar a tela.')+'</p><div class="media">'+
+ (files.has(s.id)?btn('flip',icon('flip')+' Virar e tocar','primary full')+btn('play',icon('play')+' Ouvir agora','small'):btn('qr',icon('qr')+' QR do DJ','primary full'))+
+ (media.length?btn('open',icon('out')+' Abrir faixa','small')+(!files.has(s.id)?btn('flip',icon('flip')+' Virar e abrir','small'):btn('qr',icon('qr')+' QR do DJ','small')):'')+'</div>';
+ const answer='<div class="answer"><div class="tag">'+(cards?'Resposta':g.hit?'Acertou!':'Não foi dessa vez')+'</div><strong>'+s.year+'</strong><h2>'+h(s.title)+'</h2><p>'+h(s.artist)+'</p></div>';
+ page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':'')+'"><section class="player">'+(g.reveal?answer:player)+
+ (g.reveal?btn('next',(won||!g.deck.length?'Ver resultado':cards?'Próxima carta':'Próxima vez')+icon('next'),'primary full')+btn('detail:'+s.id,'Ver gravação','text'): (cards?btn('reveal','Revelar resposta','outline full'):'')+btn('skip',icon('skip')+' Pular carta','text',!g.deck.length?'disabled':''))+'</section>'+
+ (cards?'':'<section class="timeline"><div class="row"><h2>Linha do tempo</h2>'+btn('score','Placar','small')+'</div><p>'+(g.reveal?g.hit?'A carta entrou na sua coleção.':'A posição correta aparece em destaque.':'Escolha onde encaixar a música.')+'</p><div id="line"></div><div id="confirm"></div></section>')+'</div>');
+ if(!cards)timeline();
+}
+function timeline(){
+ const g=game, line=g.lines[g.turn],s=get(g.card),html=[];
+ const tile=(a,c='')=>'<div class="tile '+c+'"><strong>'+a.year+'</strong><div><b>'+h(a.title)+'</b><small>'+h(a.artist)+'</small></div></div>';
+ let shown=false;
+ for(let i=0;i<=line.length;i++){
+ const t=i===0?'Antes de '+get(line[0]).year:i===line.length?'Depois de '+get(line[i-1]).year:'Entre '+get(line[i-1]).year+' e '+get(line[i]).year;
+ if(!g.reveal)html.push(btn('slot:'+i,icon(chosen===i?'check':'plus')+t,'slot '+(chosen===i?'active':''),'aria-pressed="'+(chosen===i)+'"'));
+ else if(!g.hit&&!shown&&valid(line,i,s.year)){html.push(tile(s,'miss'));shown=true}
+ if(i<line.length)html.push(tile(get(line[i]),line[i]===s.id?'win':''));
+ }
+ $('#line').innerHTML=html.join('');
+ if(!g.reveal)$('#confirm').innerHTML=btn('reveal','Confirmar posição '+icon('check'),'primary full',chosen==null?'disabled':'');
+}
+function next(){
+ if(game.lines.some(l=>l.length>=game.target)||!game.deck.length){finish();return}
+ if(game.lines.length)game.turn=(game.turn+1)%game.lines.length;
+ draw();
+}
+function score(){
+ dialog('Placar',game.lines.map((l,i)=>'<p class="row"><b>'+name(i)+'</b>'+l.length+' de '+game.target+'</p>').join('')+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
+}
+function finish(){
+ game.done=true;save('game',null);
+ const high=Math.max(...game.lines.map(l=>l.length));
+ const best=game.lines.map((l,i)=>l.length===high?name(i):'').filter(Boolean);
+ page('finish','<section>'+art+'<h2>'+(!best.length?'Fim do baralho':best.length>1?'Empate!':best.length===1&&game.lines.length===1&&high<game.target?'Fim de partida':best[0]+' venceu!')+'</h2><p>'+game.lines.map((l,i)=>name(i)+' • '+l.length).join(' &nbsp; / &nbsp; ')+'</p>'+btn('again','Jogar de novo','primary')+' '+btn('home','Início','outline')+'</section>');celebrate();
+}
+function celebrate(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<36;i++){
+ const c=document.createElement('i');c.className='confetti';c.style.cssText='left:'+Math.random()*100+'%;background:'+['#f9da63','#ff6845','#b19cfc','#60dfb3'][i%4]+';animation-delay:'+Math.random()*.4+'s';document.body.append(c);setTimeout(()=>c.remove(),2400)
+ }
+}
+function openMedia(qr=false,index=0){
+ const links=urls(get(game.card)),[label,url]=links[index];
+ dialog(qr?'QR do DJ':'Abrir faixa',(qr?'<div class="qrbox" id="code"></div><p class="center">Use a câmera comum de outro celular. Só o DJ deve ver a tela do player.</p>':'<p>O serviço pode exibir título e ano. Passe o celular ao DJ e volte ao jogo depois de iniciar a faixa.</p>')+
+ (qr&&links.length>1?'<div class="segments">'+links.map(([t],i)=>btn('service:'+i,t,i===index?'selected':'')).join('')+'</div>':'')+
+ '<div class="links">'+(qr?link(label,url):links.map(v=>link(...v)).join(''))+'</div>');
+ if(qr){
+ const code=qrcode(0,'M');code.addData(url);code.make();
+ $('#code').innerHTML=code.createSvgTag({cellSize:6,margin:24,scalable:true});
+ }
+}
+let db,ctx,player,interval,listener,hold,job=0,prepared;
+function connect(){
+ return new Promise((resolve,reject)=>{
+ const req=indexedDB.open('gira-audio',1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('files');
+ req.onsuccess=()=>{db=req.result;resolve()};
+ req.onerror=()=>reject(req.error);
+ });
+}
+function storeFiles(method,...args){
+ return new Promise((resolve,reject)=>{
+ const tx=db.transaction('files',method.startsWith('get')?'readonly':'readwrite');
+ const req=tx.objectStore('files')[method](...args);
+ tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
+ });
+}
+function disarm(){
+ clearInterval(interval);clearTimeout(hold);hold=null;
+ if(listener)window.removeEventListener('deviceorientation',listener);
+ listener=null;
+}
+function stop(){
+ job++;disarm();prepared=null;
+ if(player){player.onended=null;player.stop();player=null}
+}
+function resetPlay(){
+ const el=$('[data-go="pause"]');if(el){el.innerHTML=icon('play')+' Ouvir agora';el.dataset.go='play'}
+ $('.player')?.classList.remove('spinning');
+}
+function prepare(id){
+ if(!files.has(id))return null;
+ ctx??=new (window.AudioContext||window.webkitAudioContext)();
+ const ready=ctx.resume();
+ return Promise.all([ready,storeFiles('get',id).then(b=>b.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf))]).then(([,buffer])=>buffer).catch(()=>null);
+}
+async function trigger(){
+ disarm();
+ const id=game.card,token=job,local=prepared;
+ if(!local){
+ const url=$('#destination')?.value||urls(get(id))[0][1];
+ if(!urls(get(id)).some(l=>l[1]===url))return;
+ modal.close();location.assign(url);return;
+ }
+ const buffer=await local;if(job!==token||id!==game.card)return;
+ modal.close();
+ if(!buffer||ctx.state!=='running'){notice('Não consegui tocar o arquivo. Tente Ouvir agora ou use outro formato.');return}
+ player=ctx.createBufferSource();player.buffer=buffer;player.connect(ctx.destination);
+ player.onended=()=>{player=null;resetPlay()};player.start();
+ $('.player')?.classList.add('spinning');
+ const el=$('[data-go="play"]');if(el){el.innerHTML=icon('stop')+' Parar';el.dataset.go='pause'}
+}
+function down(e){
+ return Number.isFinite(e.beta)&&Number.isFinite(e.gamma)&&Math.cos(e.beta*Math.PI/180)*Math.cos(e.gamma*Math.PI/180)<-.78;
+}
+async function arm(direct=false){
+ stop();resetPlay();const token=job,id=game.card;
+ try{prepared=prepare(id)}catch{notice('O navegador não aceita este áudio.');return}
+ if(direct){if(prepared)await trigger();return}
+ const local=!!prepared, links=urls(get(id));
+ dialog('Vire a tela para baixo','<div class="phone">'+icon('flip')+'</div><p id="hint">Mantenha a tela ligada. '+(local?'A música vai começar sozinha.':'Ao virar, o jogo tentará abrir a gravação. O player pode mostrar a resposta e pedir um toque em Play.')+'</p>'+
+ (!local?'<label>Serviço<select id="destination">'+links.map(([t,u])=>'<option value="'+h(u)+'">'+t+'</option>').join('')+'</select></label>':'')+
+ btn('count','Usar contagem de 3 s','primary full')+btn('close','Cancelar','text full'));
+ try{
+ const sensor=window.DeviceOrientationEvent;
+ if(!sensor||!window.isSecureContext||(sensor.requestPermission&&await sensor.requestPermission()!=='granted'))throw Error();
+ if(token!==job||!modal.open||!$('#hint')||$('#counting'))return;
+ listener=e=>{
+ if(down(e)){if(!hold)hold=setTimeout(trigger,420)}
+ else{clearTimeout(hold);hold=null}
+ };
+ window.addEventListener('deviceorientation',listener);
+ }catch{if($('#hint')&&job===token)$('#hint').textContent='Sensor indisponível ou sem permissão. Use a contagem e vire a tela antes do fim.'}
+}
+function countdown(){
+ disarm();let left=3;const el=$('[data-go="count"]');el.disabled=true;el.id='counting';el.textContent=left;
+ interval=setInterval(()=>{if(--left===0){el.textContent='Abrindo…';trigger()}else el.textContent=left},1000)
+}
+modal.addEventListener('close',()=>{if(!modal.open){disarm();if(modal.contains(statusBox)){statusBox.textContent='';document.body.append(statusBox)}}});
+modal.addEventListener('cancel',()=>{if($('#hint'))stop()});
+function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function stats(){
+ const decades={};
+ for(const s of base){const k=s.year<1950?'Até 1949':Math.floor(s.year/10)*10+'–'+(Math.floor(s.year/10)*10+9);decades[k]=(decades[k]||0)+1}
+ return Object.entries(decades).map(([d,n])=>'<div class="stat"><span>'+d+'</span><div><i style="width:'+n/52*100+'%"></i></div><b>'+n+'</b></div>').join('');
+}
+function library(){
+ page('library','<div class="row"><h2>Acervo</h2>'+btn('add',icon('plus')+' Nova carta','primary small')+'</div><p>Suas cartas e seus áudios ficam só neste navegador.</p><details><summary>Cartas por época</summary><div id="stats">'+stats()+'</div></details>'+
+ '<div class="segments">'+[['all','Todas'],['mine','Minhas cartas'],['local','Meus áudios']].map(([v,l])=>btn('tab:'+v,l,tab===v?'selected':'')).join('')+'</div>'+
+ '<input type="search" id="search" placeholder="Buscar por música, artista ou ano" aria-label="Buscar no acervo" value="'+h(query)+'">'+
+ '<div class="row"><span id="total"></span>'+btn('batch',icon('music')+' Vincular áudios','text')+'</div><div id="list"></div>'+
+ '<p>Referência externa • '+link('Playlist HITSTER Brasil','https://open.spotify.com/playlist/4gW0C5yxuyq5ZbFqjpIg8S')+'</p><p>Seleção independente. Pode haver músicas em comum com o baralho físico.</p>');
+ results();
+}
+function results(){
+ const items=all().filter(s=>(tab==='all'||(tab==='mine'?custom.includes(s):files.has(s.id)))&&norm(s.title+' '+s.artist+' '+s.year).includes(norm(query))).sort((a,b)=>b.year-a.year);
+ $('#total').textContent=items.length+' carta'+(items.length===1?'':'s');
+ $('#list').innerHTML=items.map(s=>btn('detail:'+s.id,'<strong>'+s.year+'</strong><div><b>'+h(s.title)+'</b><small>'+h(s.artist)+'</small></div>'+(files.has(s.id)?icon('music'):icon('next')),'tile')).join('')||'<p>Nenhuma carta aqui. Busque outro termo ou adicione uma carta.</p>';
+}
+function detail(id){
+ const s=get(id);if(!s)return;
+ dialog('Gravação','<h3>'+s.year+' • '+h(s.title)+'</h3><p>'+h(s.artist)+'</p>'+(s.album?'<p>Disco no catálogo<br><b>'+h(s.album)+'</b><br>ISRC '+h(s.isrc)+'</p>':'')+
+ '<div class="links">'+urls(s).map(v=>link(...v)).join('')+'</div>'+
+ (screen==='library'?'<label>'+(files.has(id)?'Trocar':'Vincular')+' arquivo de áudio<input type="file" accept="audio/*" id="attach" data-id="'+id+'"></label>'+
+ (files.has(id)?btn('unlink:'+id,'Desvincular áudio','text full'):'')+(custom.includes(s)?btn('delete:'+id,'Excluir carta','text full'):''):''));
+}
+function newCard(){
+ dialog('Nova carta','<form><label>Música<input name="title" required maxlength="100"></label><label>Artista<input name="artist" required maxlength="100"></label><label>Ano da gravação<input name="year" type="number" min="1877" max="'+new Date().getFullYear()+'" inputmode="numeric" required></label><label>Link da música<input name="url" placeholder="https://…" type="url" maxlength="350" required></label><p>Use um link direto do Spotify, Deezer, Apple Music, YouTube ou YouTube Music. Depois você pode vincular um arquivo local.</p><button class="primary full">Salvar carta</button></form>');
+}
+function cleanUrl(input){
+ const u=new URL(input);
+ if(u.protocol!=='https:'||u.username||u.password||u.port)throw Error();
+ const host=u.hostname.replace(/^www\./,''),path=u.pathname;
+ if(host==='open.spotify.com'&&/^\/(intl-[a-z]+\/)?track\/[\w]{22}\/?$/.test(path))return u.origin+path;
+ if(host==='deezer.com'&&/^\/([a-z]+\/)?track\/\d+\/?$/.test(path))return u.origin+path;
+ if(host==='music.apple.com'&&(/\/song\/(?:[^/]+\/)?\d+$/.test(path)||(/\/album\//.test(path)&&/^\d+$/.test(u.searchParams.get('i')))))return u.href;
+ const v=host==='youtu.be'?path.slice(1):['youtube.com','music.youtube.com','m.youtube.com'].includes(host)&&path==='/watch'?u.searchParams.get('v'):'';
+ if(/^[\w-]{11}$/.test(v))return 'https://'+(host==='music.youtube.com'?host:'www.youtube.com')+'/watch?v='+v;
+ throw Error();
+}
+modal.addEventListener('submit',e=>{
+ e.preventDefault();const f=new FormData(e.target);
+ const title=f.get('title').trim(),artist=f.get('artist').trim(),year=Number(f.get('year'));
+ let url;try{url=cleanUrl(f.get('url'))}catch{notice('Confira o link direto da faixa ou vídeo.');return}
+ if(/\b(ao vivo|live|en vivo|remix|acustico|unplugged)\b/.test(norm(title))){notice('Dê preferência à versão original de estúdio.');return}
+ if(!title||!artist){notice('Preencha o título e o artista.');return}
+ if(all().some(s=>s.year===year&&norm(s.title)===norm(title)&&norm(s.artist)===norm(artist))){notice('Esta carta já está no acervo.');return}
+ const item={id:'p'+Date.now(),title,artist,year,url};
+ if(save('personal',[item,...custom])){custom.unshift(item);query='';tab='mine';library();notice('Carta salva no aparelho.')}
+});
+async function attach(id,file){
+ if(!db)throw Error();
+ if(file){await storeFiles('put',file,id);files.add(id)}
+ else{await storeFiles('delete',id);files.delete(id)}
+}
+let batch=[];
+function bulk(input){
+ const used=new Set();batch=[];
+ for(const f of input){
+ if(/\b(ao vivo|live|en vivo|remix|acustico|unplugged)\b/.test(norm(f.name)))continue;
+ const fn=' '+norm(f.name.replace(/\.[^.]+$/,''))+' ';
+ const found=all().filter(s=>fn.includes(' '+norm(s.title)+' ')&&fn.includes(' '+norm(s.artist)+' ')&&!used.has(s.id)&&!files.has(s.id));
+ if(found.length===1){batch.push([found[0],f]);used.add(found[0].id)}
+ }
+ dialog('Conferir áudios','<p>'+batch.length+' de '+input.length+' arquivos novos identificados. Confira se são as gravações certas. Versões marcadas como ao vivo, acústicas ou remix ficam fora da associação automática.</p>'+batch.map(([s,f],i)=>'<label class="verify"><input type="checkbox" checked value="'+i+'"><span>'+h(s.title)+' • '+s.year+'<small>'+h(f.name)+'</small></span></label>').join('')+btn('keep','Salvar selecionados','primary full',!batch.length?'disabled':''));
+}
+document.addEventListener('change',async e=>{
+ const el=e.target;
+ if(el.id==='period'){period=el.value;options()}
+ if(el.id==='source'){source=el.value;options()}
+ if(el.id==='attach'&&el.files.length){
+ if(/\b(ao vivo|live|en vivo|remix|acustico|unplugged)\b/.test(norm(el.files[0].name))){notice('Escolha a gravação original de estúdio.');el.value='';return}
+ try{await attach(el.dataset.id,el.files[0]);results();detail(el.dataset.id);notice('Áudio vinculado.')}catch{notice('Não foi possível salvar. Confira o espaço disponível.')}
+ }
+ if(el.id==='bulk'&&el.files.length)bulk(el.files);
+});
+document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;results()}});
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('[data-go]');if(!el||el.disabled)return;
+ const [action,arg]=el.dataset.go.split(':');
+ switch(action){
+ case 'close':if($('#hint'))stop();modal.close();break;
+ case 'home':home();break;
+ case 'library':query='';tab='all';library();break;
+ case 'tab':tab=arg;query='';library();break;
+ case 'help':help();break;
+ case 'new':setup('play');break;
+ case 'cards':setup('cards');break;
+ case 'again':setup(game.mode);break;
+ case 'resume':chosen=null;round();break;
+ case 'num':num=+arg;options();break;
+ case 'target':target=+arg;options();break;
+ case 'start':start();break;
+ case 'score':score();break;
+ case 'end':finish();break;
+ case 'slot':chosen=+arg;timeline();$('#confirm button').scrollIntoView({block:'nearest'});break;
+ case 'skip':if(game.deck.length){draw()}break;
+ case 'next':next();break;
+ case 'reveal':reveal();break;
+ case 'qr':openMedia(true);break;
+ case 'service':openMedia(true,+arg);break;
+ case 'open':openMedia();break;
+ case 'flip':arm();break;
+ case 'play':arm(true);break;
+ case 'pause':stop();resetPlay();break;
+ case 'count':countdown();break;
+ case 'add':newCard();break;
+ case 'detail':detail(arg);break;
+ case 'delete':
+ if(game&&!game.done&&[...game.lines.flat(),game.card,...game.deck].includes(arg)){notice('Encerre a partida que usa esta carta antes de excluir.');break}
+ dialog('Excluir carta?','<p>'+h(get(arg).title)+' e o áudio vinculado serão removidos deste navegador.</p>'+btn('remove:'+arg,'Excluir','primary full'));break;
+ case 'remove':
+ case 'unlink':
+ try{if(files.has(arg))await attach(arg,null);
+ if(action==='remove'){const next=custom.filter(s=>s.id!==arg);if(save('personal',next))custom=next}
+ modal.close();results()}catch{notice('Não foi possível remover o áudio.')}break;
+ case 'batch':dialog('Vincular áudios','<p>Selecione arquivos com artista e título no nome, como <b>Luiz Gonzaga - Asa Branca.mp3</b>. Você pode revisar a lista antes de salvar. Os arquivos ficam neste dispositivo.</p><label>Arquivos de áudio<input type="file" id="bulk" accept="audio/*" multiple></label>');break;
+ case 'keep':
+ el.disabled=true;
+ try{for(const c of document.querySelectorAll('.verify input:checked')){const [s,f]=batch[c.value];await attach(s.id,f)}
+ notice('Áudios salvos.')}catch{notice('Não consegui salvar todos os áudios. Confira o armazenamento.')}
+ batch=[];tab='local';query='';library();break;
+ }
+});
+home();
+connect().then(()=>storeFiles('getAllKeys')).then(ids=>{files=new Set(ids);if(screen==='library')results()}).catch(()=>notice('Armazenamento local de áudio indisponível.'));
