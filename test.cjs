@@ -157,10 +157,10 @@ async function checkReturn(type){
 }
 function checkDownloads(doc){
  const direct=doc.querySelector('a.install');
- assert.equal(direct.getAttribute('href'),encodeURIComponent('Gira Disco 30s.shortcut'));
+ assert.equal(direct.getAttribute('href'),encodeURIComponent('Gira Disco 30s.shortcut')+'?v=19');
  const backup=doc.querySelector('a[download$=".zip"]');
  assert.equal(backup.download,'Gira-Disco-30s.zip');
- assert.equal(backup.getAttribute('href'),backup.download);
+ assert.equal(backup.getAttribute('href'),backup.download+'?v=19');
  assert(!doc.querySelector('a[href^="webapp:"]'));
 }
 async function checkSetup(){
@@ -218,9 +218,9 @@ async function checkSetup(){
  const a=find('a.install');assert.equal(a.download,'Gira Disco 30s.shortcut');
  assert(fs.readFileSync(a.download).subarray(0,4).equals(Buffer.from('AEA1')));
  assert.equal(decodeURIComponent(new URL(a.href).pathname.split('/').pop()),a.download);
- assert.match(d.querySelector('dialog').textContent,/aguarda 30 segundos e pausa a mídia ativa/);
+ assert.match(d.querySelector('dialog').textContent,/aguarda 30 segundos e envia três comandos de pausa/);
  assert.doesNotMatch(d.querySelector('dialog').textContent,/Relógio|Parar Reprodução|timer/i);
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(a.download)).digest('hex'),'63f146a1b6b9c834585ae293c8f2c85540cb79003d82e8bc99715ab965d68ba7');
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(a.download)).digest('hex'),'42484e78b891da3d44ecc2c67d8502dcdb4e7ec7213a0aec54e777bbee555374');
  click('target:5');click('close');click('settings');
  assert.equal(find('[data-go="target:5"]').getAttribute('aria-pressed'),'true');
  assert.doesNotMatch(d.body.textContent,/Pausa automática ativada|contagem de 3|Opções/i);

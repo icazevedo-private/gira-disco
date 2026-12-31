@@ -86,10 +86,10 @@ function jump(url,label,cls='primary full'){
  return '<a class="btn '+cls+'" href="'+h(url)+'" rel="noreferrer">'+icon('play')+label+'</a>'
 }
 const playLink=url=>shortcutOn()?shortcutUrl(url):url;
-const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>'+
+const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'?v=19" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>'+
  '<details><summary>O arquivo veio com .html?</summary><p>Baixe o ZIP e toque nele em <b>Arquivos → Downloads</b>. Abra <b>'+shortcutFile+'</b> e toque em <b>Adicionar Atalho</b>.</p>'+
- '<a class="btn outline full" href="Gira-Disco-30s.zip" download="Gira-Disco-30s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
-const pauseInfo='O atalho abre a faixa, aguarda '+SHORTCUT_SECONDS+' segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
+ '<a class="btn outline full" href="Gira-Disco-30s.zip?v=19" download="Gira-Disco-30s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
+const pauseInfo='O atalho abre a faixa, aguarda '+SHORTCUT_SECONDS+' segundos e envia três comandos de pausa à mídia ativa, com meio segundo entre eles. Depois, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
 function shortcutHelp(){
  dialog('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut);
