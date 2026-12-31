@@ -129,6 +129,26 @@ bet(1,1);assert(!el('.movable'));assert(el('.dragHint').hidden);
 pointer('pointerdown',110,130);pointer('pointermove',400,250);
 assert(!el('.dragCard'));assert.equal(g.guess,0);
 console.log('Drag selection, cancellation, persistence and bet lock OK');
+// Same-year cards stay visible, with just the two outer positions available.
+const [a00,b00,c00,d00]=stock.filter(c=>c.year===2000).map(c=>c.id);
+for(const slot of [1,4]){
+ g=fixture({lines:[[early,a00,b00,c00,newer],[old]],card:d00});
+ assert.deepEqual(Array.from(d.querySelectorAll('#line .slot'),b=>b.dataset.go),['slot:0','slot:1','slot:4','slot:5']);
+ assert.equal(d.querySelectorAll('#line .tile').length,5);
+ assert(!el('#line .miss'));
+ click('slot:'+slot);click('challenge');
+ assert(!control('stake:1:2')&&!control('stake:1:3'));disabled('stake:1:'+slot);
+ click('close');click('reveal');assert(g.hit);assert.equal(g.lines[0][slot],d00);sorted(g);
+}
+g=fixture({lines:[[a00,b00],[old],[early]],card:c00});
+place(410,250);assert.equal(g.guess,2);
+bet(1,0);click('challenge');disabled('challenger:2');click('close');
+click('reveal');assert(g.hit);assert.equal(copies(g),1);
+g=fixture({lines:[[a00,b00],[old]],card:c00,tokens:[2,1],extra:{guess:1,bets:[{team:1,slot:2,paid:true}]}});
+assert.equal(g.guess,null);disabled('reveal');assert.equal(g.bets.length,0);assert.equal(g.tokens[1],2);
+g=fixture({lines:[[a00,b00],[old]],card:c00,tokens:[2,1],extra:{guess:0,bets:[{team:1,slot:1,paid:true}]}});
+assert.equal(g.guess,0);assert.equal(g.bets.length,0);assert.equal(g.tokens[1],2);
+console.log('Same-year groups, drag, challenges, scoring and saved bets OK');
 // Renaming and recoloring a team should not move its cards, bets or tokens.
 api.reset();
 const edit=(sel,text)=>{const input=el(sel);input.value=text;input.dispatchEvent(new w.Event('input',{bubbles:true}))};

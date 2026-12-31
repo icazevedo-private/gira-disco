@@ -735,6 +735,14 @@ function insertCard(team,id){
  const at=line.findIndex(k=>get(k).year>year);
  line.splice(at<0?line.length:at,0,id);
 }
+// Keep the actual insertion index even when a run of equal years hides gaps.
+function isSlot(line,i){
+ return Number.isInteger(i)&&i>=0&&i<=line.length&&
+  (i===0||i===line.length||get(line[i-1]).year!==get(line[i]).year);
+}
+function slotsFor(line){
+ return Array.from({length:line.length+1},(_,i)=>i).filter(i=>isSlot(line,i));
+}
 function slotLabel(line,i){
  return i===0?'Antes de '+get(line[0]).year:i===line.length?'Depois de '+get(line[i-1]).year:'Entre '+get(line[i-1]).year+' e '+get(line[i]).year;
 }
@@ -826,7 +834,7 @@ window.addEventListener('blur',()=>finishDrag());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishDrag()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')finishDrag()});
 function selectSlot(slot){
- if(game.reveal||game.bets.length||!game.lines[game.turn]||slot<0||slot>game.lines[game.turn].length)return;
+ if(game.reveal||game.bets.length||!game.lines[game.turn]||!isSlot(game.lines[game.turn],slot))return;
  chosen=game.guess=slot;
  save('game',game);timeline();
  $('#confirm .primary').scrollIntoView({block:'nearest'});
@@ -928,7 +936,7 @@ function purchase(team){
 }
 function canBet(team){
  return usesChips()&&!game.reveal&&chosen!=null&&team!==game.turn&&game.lines[team]&&canPay(team,1)&&
-  !game.bets.some(b=>b.team===team)&&game.bets.length<game.lines[game.turn].length;
+  !game.bets.some(b=>b.team===team)&&game.bets.length+1<slotsFor(game.lines[game.turn]).length;
 }
 function challenge(){
  const g=game;
@@ -954,14 +962,14 @@ function challengeSlots(team){
  if(!canBet(team))return;
  const line=game.lines[game.turn];
  dialog('Aposta · '+name(team),'<p>Escolha um intervalo livre na linha de '+name(game.turn)+'. A aposta custa 1 ficha.</p>'+
- Array.from({length:line.length+1},(_,i)=>{
+ slotsFor(line).map(i=>{
   const bet=game.bets.find(b=>b.slot===i);
   const taken=i===chosen?game.turn:bet?.team;
   return btn('stake:'+team+':'+i,slotLabel(line,i)+(taken!=null?'<small>'+name(taken)+'</small>':''),'slot pickSlot',taken!=null?'disabled':'');
  }).join('')+btn(game.lines.length===2?'close':'challenge','Voltar','text full'));
 }
 function stake(team,slot){
- if(!canBet(team)||!Number.isInteger(slot)||slot<0||slot>game.lines[game.turn].length||slot===chosen||game.bets.some(b=>b.slot===slot))return;
+ if(!canBet(team)||!isSlot(game.lines[game.turn],slot)||slot===chosen||game.bets.some(b=>b.slot===slot))return;
  if(tracked())game.tokens[team]--;
  game.bets.push({team,slot,paid:tracked()});
  refreshBets();
@@ -1019,6 +1027,15 @@ function round(){
   if(g.reveal)recordReveal();
  }
  if(g.guess===undefined)g.guess=chosen??null;
+ // A saved round may have a guess or paid bet between two matching years.
+ if(!cards&&!g.reveal&&g.guess!=null){
+  if(!isSlot(line,g.guess))g.guess=null;
+  g.bets=g.bets.filter(b=>{
+   if(g.guess!=null&&isSlot(line,b.slot))return true;
+   if(b.paid)g.tokens[b.team]++;
+   return false;
+  });
+ }
  chosen=g.guess;
  save('game',g);
  const title=cards?'Só cartas':g.lines.length===1?'Sua vez':'<small>Agora joga</small>'+name(g.turn);
@@ -1039,11 +1056,11 @@ function timeline(){
  const g=game,line=g.lines[g.turn],s=get(g.card),html=[];
  let shown=false;
  for(let i=0;i<=line.length;i++){
-  if(!g.reveal){
+  if(!g.reveal&&isSlot(line,i)){
    const bet=g.bets.find(b=>b.slot===i);
    const label=bet?icon('coin')+name(bet.team)+' · ':icon(chosen===i?'check':'plus');
    html.push(btn('slot:'+i,label+slotLabel(line,i),'slot '+(bet?'bet':chosen===i?'active':''),'aria-pressed="'+(chosen===i)+'"'+(g.bets.length?' disabled':'')));
-  }else if(!line.includes(s.id)&&!shown&&valid(line,i,s.year)){
+  }else if(g.reveal&&!shown&&!line.includes(s.id)&&valid(line,i,s.year)){
    html.push(tile(s,'miss'));shown=true;
   }
   if(i<line.length)html.push(tile(get(line[i]),line[i]===s.id?'win':''));

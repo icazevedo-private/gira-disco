@@ -1,7 +1,7 @@
 'use strict';
-const prefix='gira-disco-shell-', current=prefix+'23';
+const prefix='gira-disco-shell-', current=prefix+'24';
 const path=name=>new URL(name,self.registration.scope).href;
-const shell=['./?v=23','style.css?v=23','app.js?v=23','songs.js?v=20','qr.js','jsQR.js',
+const shell=['./?v=24','style.css?v=24','app.js?v=24','songs.js?v=20','qr.js','jsQR.js',
  'cover.svg','disco.svg','display.woff2','text.woff2','manifest.webmanifest',
  'icon-192.png','icon-512.png','maskable-512.png','apple-touch-icon.png','favicon-32.png','favicon.ico'].map(path);
 self.addEventListener('install',event=>{
