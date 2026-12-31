@@ -1,6 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog');
 const icons={
+ coin:'<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.4"/><path d="M12 3v3M3 12h3m12 0h3M12 18v3"/>',
  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
  play:'<path d="M6 4v16l13-8Z" fill="currentColor"/>',
  cards:'<rect x="8" y="4" width="12" height="16" rx="2" transform="rotate(12 14 12)"/><path d="M7 5 3 6l2 14 7-1"/>',
@@ -38,6 +39,7 @@ const catalog=SONGS.map(([year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlb
 const isDVD=s=>s.dz===1243010562;
 const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
 let custom=read('personal',[]), game=read('game',null), screen, chosen, query='', tab='all', files=new Set();
+let chipMode=read('chipMode','table'),refreshMode=false;
 let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||''}=read('rules',{});
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
 const CLIP=15, SHORTCUT_SECONDS=30;
@@ -408,7 +410,7 @@ function home(){
  '</section><footer><b>'+base.length+' cartas</b><i></i>1917 – 2026<span class="rule"></span><div class="bars" aria-hidden="true">'+Array.from({length:24},(_,i)=>'<i style="height:'+([8,14,19,12,26,16,9,19,11,6][i%10])+'px"></i>').join('')+'</div></footer>');
 }
 function help(){
- dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
+ dialog('Como jogar','<h3>1. Puxe uma carta</h3><p>Escolha Partida para jogar sozinho ou revezar o aparelho entre equipes. Em Só cartas, use sua mesa e revele a resposta quando quiser.</p><h3>2. Escute sem olhar</h3><p>Vire a tela para baixo para abrir a faixa. Permita o acesso ao movimento ao começar. A abertura ocorre uma vez por carta. Você também pode tocar no player ou usar QR do DJ. No outro celular, abra Modo DJ, leia o QR e vire a tela para baixo. Para exibir o QR em cada carta, marque Mostrar QR em todas as cartas na engrenagem. Se o app não abrir sozinho, toque no botão da faixa. As cartas do jogo começam em um ponto aleatório. Para repetir o trecho, toque de novo. Toque na engrenagem para mudar o player, o gesto, as equipes, a meta ou o baralho. O serviço pode exibir a resposta e pedir um toque em Play. O leitor do Hitster não é necessário.</p><p>No iPhone, o atalho pausa a música após '+SHORTCUT_SECONDS+' segundos e tenta voltar ao jogo. Nos demais aparelhos, o DJ pausa o player externo. Para ouvir 15 segundos aqui, vincule seus arquivos de áudio no Acervo. Escolha “Meus áudios”. Com a tela ligada, vire o aparelho para baixo ou toque em Ouvir agora.</p><h3>3. Escolha o intervalo</h3><p>Toque no espaço antes, entre ou depois das cartas e confirme. Anos iguais valem nos dois lados. Cada acerto acrescenta uma carta à sua linha. A primeira equipe a atingir a meta vence.</p><h3>4. Use as fichas</h3><p>Em <b>Configurações → Fichas</b>, escolha quem controla os saldos. Na mesa, use as fichas físicas. No app, cada equipe começa com 2 e pode ter até 5.</p><p>Gaste 1 ficha para pular. Depois de escolher uma posição e antes de revelar, outra equipe pode apostar 1 ficha em um intervalo livre. Se a equipe da vez errar, a primeira aposta válida leva a carta. Acertar música e artista vale 1 ficha na própria vez, mesmo errando o ano.</p><p>Em <b>Fichas</b>, qualquer equipe pode comprar uma carta extra por 3 fichas. Para decidir tudo na mesa, escolha <b>Revelar sem palpite</b> e depois <b>Dar carta a uma equipe</b>.</p><p>Contamos o primeiro lançamento da gravação indicada, mesmo quando o link leva a uma coletânea ou remasterização. A seleção prioriza gravações de estúdio.</p>'+btn('close','Entendi','primary full'));
 }
 window.addEventListener('pageshow',ev=>{if(ev.persisted&&screen==='round'&&game&&!game.done){if(modal.open)modal.close()}});
 function pool(){
@@ -430,7 +432,7 @@ function settings(){
  const group=(label,content)=>'<details><summary>'+label+'</summary>'+content+'</details>';
  const dj=screen==='dj';
  dialog('Configurações','<div class="settings">'+(dj?djSettings():playbackSettings())+
- group('Partida e baralho',rules)+group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings())+
+ group('Partida e baralho',rules)+chipSettings()+group(dj?'Player da partida':'Modo DJ',dj?playbackSettings():djSettings())+
  (iPhone?group('Atalho do iPhone','<p>'+pauseInfo+'</p>'+downloadShortcut):'')+
  btn('close','Concluir','primary full')+'</div>');
  available();
@@ -468,56 +470,268 @@ function start(mode){
  game={mode,deck,target,source,period,turn:0,lines:mode==='play'?Array.from({length:num},()=>[deck.pop()]):[],total:deck.length};
  draw();
 }
+const name=i=>game.lines.length===1?'Você':'Equipe '+(i+1);
+const usesChips=()=>game.mode==='play'&&chipMode!=='off';
+const tracked=()=>usesChips()&&chipMode==='app';
+const won=()=>game.lines.some(line=>line.length>=game.target);
+const owner=()=>game.lines.findIndex(line=>line.includes(game.card));
+const canPay=(team,n)=>!tracked()||game.tokens[team]>=n;
+const balance=i=>tracked()?'<span class="balance">'+icon('coin')+game.tokens[i]+'<span class="srOnly"> fichas</span></span>':'';
+const chipNotes={
+ table:'Vocês controlam as fichas físicas. O jogo organiza as cartas e a mesa pode decidir quem fica com cada uma.',
+ app:'Cada equipe começa com 2 fichas e pode guardar até 5. O jogo desconta os gastos. Confirme os acertos de música e artista.',
+ off:'Joguem só com a linha do tempo, sem apostas nem contagem de fichas.'
+};
+function chipSettings(){
+ const locked=game&&!game.done&&!game.reveal&&game.bets?.length;
+ return '<details><summary>Fichas <span id="chipLabel">'+chipLabel()+'</span></summary>'+
+ '<label for="chipMode">Controle das fichas</label><select id="chipMode" '+(locked?'disabled':'')+'>'+
+ [['table','Na mesa'],['app','No app'],['off','Sem fichas']].map(([id,t])=>'<option value="'+id+'" '+(chipMode===id?'selected':'')+'>'+t+'</option>').join('')+
+ '</select><p id="chipNote">'+chipNotes[chipMode]+'</p>'+(locked?'<small>Resolva ou retire as apostas para mudar o controle.</small>':'')+'</details>';
+}
+function chipLabel(){return {table:'Na mesa',app:'No app',off:'Sem fichas'}[chipMode]}
 function draw(){
  if(!game.deck.length){finish();return}
- game.card=game.deck.pop();game.seed=roll();game.flipDone=false;game.reveal=false;game.hit=false;chosen=null;round();
+ Object.assign(game,{card:game.deck.pop(),seed:roll(),flipDone:false,reveal:false,hit:false,guess:null,bets:[],bonus:false,spentBonus:false,manual:false,override:false,nextTeam:null});
+ chosen=null;round();
 }
 function valid(line,i,year){return i>=0&&i<=line.length&&(!i||get(line[i-1]).year<=year)&&(i===line.length||get(line[i]).year>=year)}
-function reveal(){
- const g=game;if(g.reveal)return;
- if(g.mode==='play'){
- const line=g.lines[g.turn];
- if(chosen==null)return;
- g.hit=valid(line,chosen,get(g.card).year);
- if(g.hit)line.splice(chosen,0,g.card);
- }
- g.reveal=true;round();if(g.hit)celebrate();
+function insertCard(team,id){
+ const line=game.lines[team],year=get(id).year;
+ const at=line.findIndex(k=>get(k).year>year);
+ line.splice(at<0?line.length:at,0,id);
 }
-const name=i=>game.lines.length===1?'Você':'Equipe '+(i+1);
+function slotLabel(line,i){
+ return i===0?'Antes de '+get(line[0]).year:i===line.length?'Depois de '+get(line[i-1]).year:'Entre '+get(line[i-1]).year+' e '+get(line[i]).year;
+}
+function selectSlot(slot){
+ if(game.reveal||game.bets.length||!game.lines[game.turn]||slot<0||slot>game.lines[game.turn].length)return;
+ chosen=game.guess=slot;
+ save('game',game);timeline();
+ $('#confirm .primary').scrollIntoView({block:'nearest'});
+}
+function reveal(manual=false){
+ const g=game;
+ if(g.reveal||g.done)return;
+ if(g.mode==='play'){
+  if(manual){
+   if(chipMode!=='table'||g.bets.length)return;
+   g.manual=true;
+  }else{
+   if(chosen==null)return;
+   const line=g.lines[g.turn],year=get(g.card).year;
+   g.hit=valid(line,chosen,year);
+   // A valid original guess always takes precedence, including equal years.
+   if(g.hit)line.splice(chosen,0,g.card);
+   else{
+    const winning=g.bets.find(b=>valid(line,b.slot,year));
+    if(winning)insertCard(winning.team,g.card);
+   }
+  }
+ }
+ g.reveal=true;round();
+ if(owner()>=0)celebrate();
+}
+function chooseOwner(){
+ if(!game.reveal||!usesChips())return;
+ const current=owner();
+ const rows=game.lines.map((line,i)=>btn('give:'+i,'<b>'+name(i)+'</b>'+ (i===current?icon('check'):'<span>'+line.length+' / '+game.target+'</span>'),'teamChoice full')).join('');
+ dialog('Quem fica com a carta?','<p>O jogo encaixa a carta no ano certo e atualiza o placar. Você pode mudar a decisão até avançar.</p>'+
+ rows+btn('give:-1',current<0?'Deixar sem equipe':'Descartar carta','text full'));
+}
+function give(team){
+ if(!game.reveal||!usesChips()||game.done||(team!==-1&&!game.lines[team]))return;
+ const old=owner();
+ if(team!==old){
+  if(old>=0)game.lines[old].splice(game.lines[old].indexOf(game.card),1);
+  if(team>=0)insertCard(team,game.card);
+ }
+ game.override=true;
+ round();
+}
+function awardBonus(){
+ const g=game;
+ if(!tracked()||!g.reveal||g.spentBonus||(!g.bonus&&g.tokens[g.turn]>=5))return;
+ g.tokens[g.turn]+=g.bonus?-1:1;
+ g.bonus=!g.bonus;
+ save('game',g);
+ $('#bonus').innerHTML=bonusButton();
+ $('.player .chipLink').innerHTML=chipButtonText();
+ $('#bonus button').focus();
+}
+function bonusButton(){
+ const n=game.tokens[game.turn];
+ const text=game.spentBonus?'Ficha recebida':game.bonus?'Ficha recebida · Desfazer':n===5?'Limite de 5 fichas':'Acertou música e artista? +1';
+ return btn('bonus',balance(game.turn)+text,'small full',game.spentBonus||(!game.bonus&&n===5)?'disabled':'');
+}
+function chipMenu(){
+ if(!usesChips())return;
+ const g=game,open=!g.reveal;
+ const contest=open&&g.lines.length>1;
+ const buyDisabled=!g.deck.length||won();
+ const cost=tracked()?'O app desconta as fichas.':'Paguem com as fichas da mesa.';
+ dialog('Fichas','<div class="chipMenu"><p>'+cost+' Quem acertou música e artista na própria vez ganha 1 ficha, até o limite de 5.</p>'+
+ (contest?btn('challenge',icon('coin')+' Contestar · 1 ficha','outline full',chosen==null?'disabled':''):'')+
+ (contest&&chosen==null?'<small>Escolha uma posição na linha do tempo antes de contestar.</small>':'')+
+ btn('buy',icon('cards')+' Comprar carta · 3 fichas','outline full',buyDisabled?'disabled':'')+
+ '<small>'+(!g.deck.length?'O baralho acabou.':g.bets.length&&open?'A equipe da vez pode comprar depois de resolver as apostas.':'Qualquer equipe pode comprar uma carta extra sem ouvi-la.')+'</small>'+
+ (open&&chipMode==='table'&&!g.bets.length?btn('judge','Revelar sem palpite','primary full')+'<small>A mesa escolhe quem fica com a carta.</small>':'')+
+ (g.reveal?btn('assign','Dar carta a uma equipe','primary full'):'')+
+ btn('score','Ver placar','text full')+'</div>');
+}
+function canBuy(team){return canPay(team,3)&&(team!==game.turn||game.reveal||!game.bets.length)}
+function buyTeams(){
+ if(!usesChips()||!game.deck.length||won())return;
+ dialog('Comprar carta','<p>Escolha quem paga 3 fichas. A equipe recebe outra carta do baralho e a vez continua com '+name(game.turn)+'.</p>'+
+ game.lines.map((line,i)=>btn('purchase:'+i,'<b>'+name(i)+'</b>'+balance(i)+icon('plus'),'teamChoice full',canBuy(i)?'':'disabled')).join('')+
+ (tracked()&&!game.tokens.some(n=>n>=3)?'<p>Nenhuma equipe tem 3 fichas.</p>':'')+
+ (!game.reveal&&chosen!=null&&!game.bets.length?'<p>Se a equipe da vez comprar, ela precisará escolher a posição de novo.</p>':''));
+}
+function purchase(team){
+ const g=game;
+ if(!usesChips()||!g.lines[team]||!canBuy(team)||!g.deck.length||won())return;
+ const id=g.deck.pop(),song=get(id);
+ if(tracked()){
+  g.tokens[team]-=3;
+  if(g.bonus&&team===g.turn)g.spentBonus=true;
+ }
+ insertCard(team,id);
+ if(!g.reveal&&team===g.turn)chosen=g.guess=null;
+ const victory=won();
+ if(victory)finish();else round();
+ dialog('Carta comprada','<p>'+name(team)+' recebeu uma carta '+(victory?'e atingiu a meta!':'na posição correta.')+'</p>'+
+ tile(song,'win')+btn('close',victory?'Ver resultado':'Continuar','primary full'));
+}
+function canBet(team){
+ return usesChips()&&!game.reveal&&chosen!=null&&team!==game.turn&&game.lines[team]&&canPay(team,1)&&
+  !game.bets.some(b=>b.team===team)&&game.bets.length<game.lines[game.turn].length;
+}
+function challenge(){
+ const g=game;
+ if(!usesChips()||g.reveal||chosen==null)return;
+ dialog('Contestar posição','<p>'+name(g.turn)+' escolheu <b>'+slotLabel(g.lines[g.turn],chosen).toLowerCase()+'</b>. Quem aposta 1 ficha em outro intervalo?</p>'+
+ g.lines.map((line,i)=>{
+  if(i===g.turn)return '';
+  const bet=g.bets.find(b=>b.team===i);
+  if(bet)return btn('withdraw:'+i,'<span>'+name(i)+'<small>'+slotLabel(g.lines[g.turn],bet.slot)+'</small></span><span>Retirar</span>','teamChoice full');
+  return btn('challenger:'+i,'<b>'+name(i)+'</b>'+balance(i)+icon('next'),'teamChoice full',canBet(i)?'':'disabled');
+ }).join('')+
+ '<p>Se a equipe da vez acertar, a carta é dela. Caso contrário, ganha quem apostou primeiro em um intervalo válido.</p>'+btn('close','Voltar','text full'));
+}
+function challengeSlots(team){
+ if(!canBet(team))return;
+ const line=game.lines[game.turn];
+ dialog('Aposta da equipe '+(team+1),'<p>Escolha um intervalo livre na linha de '+name(game.turn)+'. A aposta custa 1 ficha.</p>'+
+ Array.from({length:line.length+1},(_,i)=>{
+  const bet=game.bets.find(b=>b.slot===i);
+  const taken=i===chosen?game.turn:bet?.team;
+  return btn('stake:'+team+':'+i,slotLabel(line,i)+(taken!=null?'<small>'+name(taken)+'</small>':''),'slot pickSlot',taken!=null?'disabled':'');
+ }).join('')+btn('challenge','Voltar','text full'));
+}
+function stake(team,slot){
+ if(!canBet(team)||!Number.isInteger(slot)||slot<0||slot>game.lines[game.turn].length||slot===chosen||game.bets.some(b=>b.slot===slot))return;
+ if(tracked())game.tokens[team]--;
+ game.bets.push({team,slot,paid:tracked()});
+ refreshBets();
+}
+function withdraw(team){
+ const i=game.bets.findIndex(b=>b.team===team);
+ if(i<0||game.reveal)return;
+ if(game.bets[i].paid)game.tokens[team]++;
+ game.bets.splice(i,1);
+ refreshBets();
+}
+function refreshBets(){
+ save('game',game);modal.close();timeline();refreshSkip();
+ $('#confirm').scrollIntoView({block:'nearest'});
+}
+function canSkip(){
+ return game.deck.length&&!game.reveal&&!game.bets.length&&canPay(game.turn,1);
+}
+function refreshSkip(){
+ const button=$('.player [data-go="skip"]');
+ if(button)button.disabled=!canSkip();
+}
+function skip(){
+ if(!canSkip())return;
+ if(tracked())game.tokens[game.turn]--;
+ draw();
+}
+function chipButtonText(){return icon('coin')+' Fichas'+(tracked()?' · '+game.tokens[game.turn]:'')}
+function roundActions(){
+ const g=game;
+ const tools=usesChips()?btn('chips',chipButtonText(),'text chipLink'):'';
+ if(!g.reveal)return (g.mode==='cards'?btn('reveal','Revelar resposta','outline full'):'')+
+  '<div class="turnActions">'+tools+btn('skip',icon('skip')+(usesChips()?' Pular · 1 ficha':' Pular carta'),'text',canSkip()?'':'disabled')+'</div>';
+ const nextText=won()||!g.deck.length?'Ver resultado':g.mode==='cards'?'Próxima carta':'Próxima vez';
+ return (usesChips()?btn('assign',icon('cards')+(owner()>=0?' Mudar quem recebe':' Dar carta a uma equipe'),'outline full assign'):'')+
+  (tracked()?'<div id="bonus">'+bonusButton()+'</div>':'')+
+  btn('next',nextText+icon('next'),'primary full')+
+  '<div class="turnActions">'+tools+btn('detail:'+g.card,'Ver gravação','text')+'</div>';
+}
+function resultText(){
+ if(game.mode==='cards')return 'Resposta';
+ const team=owner();
+ if(game.manual&&!game.override)return 'Decisão da mesa';
+ if(game.override)return team<0?'Carta descartada':name(team)+' ficou com a carta';
+ if(game.hit)return 'Acertou!';
+ return team<0?'Não foi dessa vez':name(team)+' roubou a carta!';
+}
 function round(){
- const g=game,s=get(g.card),cards=g.mode==='cards',line=g.lines[g.turn],won=line&&line.length>=g.target;
+ const g=game,s=get(g.card),cards=g.mode==='cards',line=g.lines[g.turn];
  if(g.seed==null)g.seed=roll();
+ g.bets??=[];g.tokens??=g.lines.map(()=>2);
+ if(g.guess===undefined)g.guess=chosen??null;
+ chosen=g.guess;
  save('game',g);
  const title=cards?'Só cartas':g.lines.length===1?'Sua vez':'Vez da equipe '+(g.turn+1);
  const info=cards?'Carta '+(g.total-g.deck.length)+' de '+g.total:line.length+' / '+g.target+' cartas';
  const player=g.reveal?'':'<div id="roundOutput">'+controls(s)+'</div>';
- const answer='<div class="answer"><div class="tag">'+(cards?'Resposta':g.hit?'Acertou!':'Não foi dessa vez')+'</div><strong>'+s.year+'</strong><h2>'+h(s.title)+'</h2><p>'+h(s.artist)+'</p></div>';
- page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':'')+'"><section class="player">'+(g.reveal?answer:player)+
- (g.reveal?btn('next',(won||!g.deck.length?'Ver resultado':cards?'Próxima carta':'Próxima vez')+icon('next'),'primary full')+btn('detail:'+s.id,'Ver gravação','text'): (cards?btn('reveal','Revelar resposta','outline full'):'')+btn('skip',icon('skip')+' Pular carta','text',!g.deck.length?'disabled':''))+'</section>'+
- (cards?'':'<section class="timeline"><div class="row"><h2>Linha do tempo</h2>'+btn('score','Placar','small')+'</div><p>'+(g.reveal?g.hit?'A carta entrou na sua coleção.':'A posição correta aparece em destaque.':'Escolha onde encaixar a música.')+'</p><div id="line"></div><div id="confirm"></div></section>')+'</div>');
+ const answer='<div class="answer"><div class="tag">'+resultText()+'</div><strong>'+s.year+'</strong><h2>'+h(s.title)+'</h2><p>'+h(s.artist)+'</p></div>';
+ const hint=!g.reveal?'Escolha onde encaixar a música.':owner()===g.turn?'A carta entrou na sua coleção.':owner()<0?'A posição correta aparece em destaque.':name(owner())+' ficou com a carta. Veja a coleção no placar.';
+ page('round','<div class="row top"><h2>'+title+'</h2>'+btn('score',info,'small')+'</div><div class="table '+(cards?'single':'')+'"><section class="player">'+(g.reveal?answer:player)+roundActions()+'</section>'+
+ (cards?'':'<section class="timeline"><div class="row"><h2>Linha do tempo</h2>'+btn('score','Placar','small')+'</div><p>'+hint+'</p><div id="line"></div><div id="confirm"></div></section>')+'</div>');
  if(!cards)timeline();
  if(!g.reveal)autoListen();
 }
+function tile(a,c=''){
+ return '<div class="tile '+c+'"><strong>'+a.year+'</strong><div><b>'+h(a.title)+'</b><small>'+h(a.artist)+'</small></div></div>';
+}
 function timeline(){
- const g=game, line=g.lines[g.turn],s=get(g.card),html=[];
- const tile=(a,c='')=>'<div class="tile '+c+'"><strong>'+a.year+'</strong><div><b>'+h(a.title)+'</b><small>'+h(a.artist)+'</small></div></div>';
+ const g=game,line=g.lines[g.turn],s=get(g.card),html=[];
  let shown=false;
  for(let i=0;i<=line.length;i++){
- const t=i===0?'Antes de '+get(line[0]).year:i===line.length?'Depois de '+get(line[i-1]).year:'Entre '+get(line[i-1]).year+' e '+get(line[i]).year;
- if(!g.reveal)html.push(btn('slot:'+i,icon(chosen===i?'check':'plus')+t,'slot '+(chosen===i?'active':''),'aria-pressed="'+(chosen===i)+'"'));
- else if(!g.hit&&!shown&&valid(line,i,s.year)){html.push(tile(s,'miss'));shown=true}
- if(i<line.length)html.push(tile(get(line[i]),line[i]===s.id?'win':''));
+  if(!g.reveal){
+   const bet=g.bets.find(b=>b.slot===i);
+   const label=bet?icon('coin')+name(bet.team)+' · ':icon(chosen===i?'check':'plus');
+   html.push(btn('slot:'+i,label+slotLabel(line,i),'slot '+(bet?'bet':chosen===i?'active':''),'aria-pressed="'+(chosen===i)+'"'+(g.bets.length?' disabled':'')));
+  }else if(!line.includes(s.id)&&!shown&&valid(line,i,s.year)){
+   html.push(tile(s,'miss'));shown=true;
+  }
+  if(i<line.length)html.push(tile(get(line[i]),line[i]===s.id?'win':''));
  }
  $('#line').innerHTML=html.join('');
- if(!g.reveal)$('#confirm').innerHTML=btn('reveal','Confirmar posição '+icon('check'),'primary full',chosen==null?'disabled':'');
+ if(!g.reveal){
+  const challengeButton=usesChips()&&g.lines.length>1&&chosen!=null?
+   btn('challenge',icon('coin')+(g.bets.length?' Apostas · '+g.bets.length:' Contestar · 1 ficha'),'outline full'):'';
+  $('#confirm').innerHTML=challengeButton+btn('reveal',(g.bets.length?'Revelar resultado':'Confirmar posição')+icon('check'),'primary full',chosen==null?'disabled':'');
+ }
 }
 function next(){
- if(game.lines.some(l=>l.length>=game.target)||!game.deck.length){finish();return}
- if(game.lines.length)game.turn=(game.turn+1)%game.lines.length;
+ if(!game.reveal)return;
+ if(won()||!game.deck.length){finish();return}
+ if(game.lines.length)game.turn=nextTurn();
  draw();
 }
+function nextTurn(){
+ return chipMode==='table'&&game.lines[game.nextTeam]?game.nextTeam:(game.turn+1)%game.lines.length;
+}
 function score(){
- dialog('Placar',game.lines.map((l,i)=>'<p class="row"><b>'+name(i)+'</b>'+l.length+' de '+game.target+'</p>').join('')+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
+ const rows=game.lines.map((line,i)=>'<details class="teamLine"><summary><span>'+name(i)+'</span>'+balance(i)+'<b>'+line.length+' / '+game.target+'</b></summary>'+
+ line.map(id=>tile(get(id),game.reveal&&id===game.card?'win':'')).join('')+'</details>').join('');
+ const turnPicker=chipMode==='table'&&game.lines.length>1&&!won()&&game.deck.length?
+  '<label>Próxima vez<select id="nextTeam">'+game.lines.map((line,i)=>'<option value="'+i+'" '+(nextTurn()===i?'selected':'')+'>'+name(i)+'</option>').join('')+'</select></label>':'';
+ dialog('Placar',rows+turnPicker+'<p>Restam '+game.deck.length+' cartas para sortear.</p>'+btn('home','Salvar e voltar ao início','outline full')+btn('end','Encerrar agora','text full'));
 }
 function finish(){
  game.done=true;save('game',null);
@@ -579,7 +793,6 @@ function prepare(id){
  return Promise.all([ready,storeFiles('get',id).then(b=>b.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf))]).then(([,buffer])=>buffer).catch(()=>null);
 }
 async function trigger(){
- 
  const id=game.card,token=job,local=prepared;
  if(!local)return;
  const buffer=await local;if(job!==token||id!==game.card||game.reveal||document.hidden||modal.open)return;
@@ -597,7 +810,14 @@ function playLocal(){
  try{prepared=prepare(game.card)}catch{notice('O navegador não aceita este áudio.');return}
  if(prepared){consumed();trigger()}
 }
-modal.addEventListener('close',()=>{if(!modal.open){if(modal.contains(statusBox)){statusBox.textContent='';document.body.append(statusBox)}}});
+modal.addEventListener('close',()=>{
+ if(modal.open)return;
+ if(modal.contains(statusBox)){statusBox.textContent='';document.body.append(statusBox)}
+ if(refreshMode){
+  refreshMode=false;
+  if(screen==='round')round();
+ }
+});
 function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function stats(){
  const decades={};
@@ -666,6 +886,16 @@ function bulk(input){
 }
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.id==='nextTeam'&&chipMode==='table'&&game?.lines[+el.value]){
+  game.nextTeam=+el.value;save('game',game);
+ }
+ if(el.id==='chipMode'&&Object.hasOwn(chipNotes,el.value)){
+  chipMode=el.value;save('chipMode',chipMode);
+  if(game&&!game.done){game.nextTeam=null;save('game',game)}
+  $('#chipLabel').textContent=chipLabel();
+  $('#chipNote').textContent=chipNotes[chipMode];
+  refreshMode=screen==='round'&&game.mode==='play';
+ }
  if(el.id==='tableDJ'){
   $('#ownPlayer').hidden=el.checked;
   setTableDJ(el.checked);
@@ -705,7 +935,7 @@ document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.
 document.addEventListener('click',async e=>{
  if(e.target.id==='photo')prepareDJ();
  const el=e.target.closest('[data-go]');if(!el||el.disabled||!allowed())return;
- const [action,arg]=el.dataset.go.split(':');
+ const [action,arg,slot]=el.dataset.go.split(':');
  switch(action){
  case 'close':modal.close();break;
  case 'settings':settings();break;
@@ -728,8 +958,19 @@ document.addEventListener('click',async e=>{
  case 'start':start(arg);break;
  case 'score':score();break;
  case 'end':finish();break;
- case 'slot':chosen=+arg;timeline();$('#confirm button').scrollIntoView({block:'nearest'});break;
- case 'skip':if(game.deck.length){draw()}break;
+ case 'slot':selectSlot(+arg);break;
+ case 'skip':skip();break;
+ case 'chips':chipMenu();break;
+ case 'assign':chooseOwner();break;
+ case 'give':give(+arg);break;
+ case 'judge':reveal(true);break;
+ case 'bonus':awardBonus();break;
+ case 'challenge':challenge();break;
+ case 'challenger':challengeSlots(+arg);break;
+ case 'stake':stake(+arg,+slot);break;
+ case 'withdraw':withdraw(+arg);break;
+ case 'buy':buyTeams();break;
+ case 'purchase':purchase(+arg);break;
  case 'next':next();break;
  case 'reveal':reveal();break;
  case 'qr':openQR();break;

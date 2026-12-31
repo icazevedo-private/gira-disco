@@ -238,3 +238,42 @@ header .brand{display:flex;align-items:center;font-size:22px;gap:8px}
 .motionSetup>label.verify:first-child{margin-top:0}
 .motionSetup #ownPlayer{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .motionSetup select{max-width:100%}
+
+/* Fichas da mesa e ações da rodada */
+.srOnly{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.turnActions,.balance,.teamLine summary{display:flex;align-items:center;justify-content:center}
+.turnActions{gap:18px;flex-wrap:wrap;row-gap:0;margin-top:4px}
+.player .turnActions .text{margin:0;padding:0 3px;gap:7px;min-height:44px}
+.player .chipLink,.balance,#confirm .outline .icon,.chipMenu .outline .icon{color:var(--yellow)}
+.balance{gap:5px;font-size:15px;font-weight:800}
+.balance .icon{width:19px;height:19px}
+#confirm{display:grid;gap:10px}
+#confirm .outline,.player .assign{min-height:47px;font-size:16px;border-color:#b69bff66}
+#confirm .outline{background:#b69bff0b}
+.player .assign,#bonus{margin-bottom:10px}
+#bonus button{min-height:46px;padding:6px 10px;font-size:14px;white-space:normal}
+#bonus .balance{border-right:1px solid var(--line);padding-right:10px}
+.slot.bet,.slot.bet:disabled{opacity:1;border-color:var(--yellow);color:var(--yellow);background:#ffdb6912}
+.slot.active:disabled{opacity:1}
+.slot.bet,.pickSlot{flex-wrap:wrap;height:auto;padding:10px 8px;gap:6px}
+.teamChoice{justify-content:space-between;gap:12px;border-radius:15px;margin-top:8px;min-height:54px;font-size:16px;text-align:left;padding:10px 17px}
+.teamChoice .balance{margin-left:auto}
+.teamChoice small{margin-top:4px}
+.teamChoice>.icon{color:var(--lilac)}
+.teamChoice+.primary,.tile+.primary,.chipMenu .full{margin-top:14px}
+.chipMenu>small{margin:7px 4px 2px}
+.chipMenu .outline{font-size:16px}
+.chipMenu p{margin-bottom:3px}
+.teamLine{border-top:1px solid var(--line);margin:0}
+.teamLine summary{gap:14px;padding:14px 2px;color:var(--paper);font-size:16px}
+.teamLine summary>span:first-child{margin-right:auto}
+.teamLine summary:after{content:'+';font-size:21px;color:var(--lilac)}
+.teamLine[open] summary:after{content:'−'}
+.teamLine .tile{margin-bottom:7px;background:var(--bg)}
+#chipLabel{float:right;font-weight:600;color:var(--light)}
+@media(max-width:380px){
+ .turnActions{gap:8px}
+ .player .turnActions .text{font-size:14px;gap:5px}
+ .teamChoice{padding:9px 12px}
+ .chipMenu .full{padding:0 12px}
+}

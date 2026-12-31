@@ -22,6 +22,30 @@ No navegador Android, a pausa em apps externos é manual. O app de teste do DJ p
 
 Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento. A carta, o trecho sorteado e a posição selecionada ficam como estavam. Em **Partida e baralho**, escolha quantas pessoas ou equipes vão jogar, a meta, o baralho e a década. Essas escolhas valem para a próxima partida. **Só cartas** usa apenas o baralho e a década.
 
+## Fichas e decisões da mesa
+
+Na engrenagem, abra **Fichas**. A configuração fica salva e vale para a partida em andamento. Se houver apostas em aberto, resolva ou retire as apostas antes de mudar o controle.
+
+- **Na mesa** é o padrão. Vocês distribuem e recolhem as fichas físicas. O jogo aceita as decisões do grupo sem verificar saldos.
+- **No app** registra gastos e ganhos. Cada equipe começa com 2 fichas e pode acumular até 5. Ao trocar para o controle físico, a contagem digital fica guardada. Movimentos feitos fora do app não alteram esse saldo.
+- **Sem fichas** mantém a partida simples. Para controlar inclusive o placar e as linhas do tempo fora do aplicativo, use **Só cartas** na tela inicial.
+
+### Quando o grupo decide
+
+Em **Na mesa**, toque em **Fichas → Revelar sem palpite** para ver a resposta. Use **Dar carta a uma equipe** para escolher quem recebe a carta. Se ninguém a ganhou, avance sem atribuí-la. O jogo insere a carta na ordem correta e atualiza o placar.
+
+Depois de qualquer revelação com fichas, **Mudar quem recebe** permite transferir a carta ou descartá-la antes de avançar. Isso também funciona se a carta completar a meta. O grupo pode trocar o destino da carta sem alterar as fichas gastas. No **Placar**, abra o nome de uma equipe para ver sua coleção. Em **Na mesa**, o seletor **Próxima vez** altera apenas o turno seguinte.
+
+### Ações durante a partida
+
+- **Pular** custa 1 ficha. A equipe mantém a vez e recebe outra música.
+- **Contestar** custa 1 ficha. Escolha a posição da equipe da vez e toque em **Contestar** antes de revelar. Escolha a equipe adversária e um intervalo livre. Outras equipes podem apostar, uma vez cada. Use **Apostas → Retirar** antes de revelar para desfazer uma aposta. No controle digital, a ficha volta à equipe.
+- **Roubo** acontece quando a equipe da vez erra e outra equipe apostou em uma posição válida. Um acerto da equipe da vez tem prioridade, inclusive em anos iguais. Se houver mais de uma aposta válida, o Gira Disco usa a ordem em que as apostas foram registradas. Apostas resolvidas custam a ficha mesmo quando não ganham.
+- **Comprar carta** custa 3 fichas. Em **Fichas**, escolha a equipe que recebe uma carta extra, ainda não ouvida, diretamente do baralho. A música da rodada permanece a mesma. Se a linha da equipe da vez mudar, escolha a posição novamente. Havendo apostas, essa equipe precisa resolvê-las antes de comprar.
+- **Acertou música e artista?** A equipe da vez ganha 1 ficha mesmo que erre a posição. No controle digital, confirme o acerto na tela de resposta. É possível desfazer o bônus até avançar ou gastar a ficha.
+
+Referência para os custos e as ações com fichas físicas nas [regras brasileiras](https://hitstergame.com/pt-br/pages/como-jogar-hitster-original).
+
 ## Como ouvir
 
 **Virar para abrir** vem ligado em Nova partida e Só cartas. Selecione o player preferido e permita o acesso ao movimento ao começar, se solicitado. A preferência fica salva no navegador. Quando surgir uma carta, mantenha a tela ligada, olhe para ela e vire o celular com a tela para baixo por cerca de meio segundo. Se o navegador pedir outra interação ou o sensor estiver indisponível, toque no botão da faixa.
