@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#191528">
+<meta name="robots" content="noindex,nofollow">
+<title>Teste de pausa • Gira Disco</title>
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="icon" href="disco.svg">
+<style>
+body main{max-width:490px;margin:0 auto;padding:24px 0 48px;display:block}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+.top a{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--paper);font:21px Archivo;letter-spacing:-.06em}
+.top small{font-size:13px;color:var(--yellow)}
+main h1{font-size:clamp(36px,9vw,52px);line-height:1.03}
+main h1 em{color:var(--orange)}
+main p{font-size:16px;line-height:1.5}
+.choices{display:flex;gap:8px;margin-bottom:14px}
+.choices button{flex:1;font-size:16px;min-height:46px;padding:0 6px}
+.choices button[aria-pressed=true]{background:var(--lilac);color:var(--ink)}
+#launch:hover{background:#ff906e}
+#panel{margin:20px 0;background:var(--card);padding:18px;border-radius:20px}
+#panel b{color:var(--yellow)}
+#panel p{margin:6px 0 0;color:var(--paper);overflow-wrap:anywhere}
+#log{list-style:none;margin:10px 0 0;padding:0;font-size:14px;font-variant-numeric:tabular-nums;color:var(--light)}
+#log:empty{display:none}
+#manual{min-height:48px;font-size:16px}
+main small{margin:10px 0;text-align:center}
+</style>
+<main>
+<div class="top"><a href="./?v=2"><img src="disco.svg" width="32" alt="">Gira Disco</a><small>TESTE NO IPHONE</small></div>
+<h1>A música para<br>em <em>10 segundos?</em></h1>
+<p>Abra esta página no Safari. Toque abaixo e fique no YouTube Music por 15 segundos. Depois, volte aqui para ver o resultado.</p>
+<div class="choices" role="group" aria-label="Áudio de teste">
+<button id="silent" aria-pressed="true">Silêncio</button>
+<button id="tone" aria-pressed="false">Bipe suave</button>
+</div>
+<a class="btn primary full" id="launch" href="https://music.youtube.com/watch?v=KqjFkhOWZMc&amp;t=73" rel="noreferrer">Testar com YouTube Music</a>
+<small>Anunciação • Alceu Valença • a partir de 1:13</small>
+<section id="panel" role="status" aria-live="polite">
+<b id="title">Como funciona</b>
+<p id="info">Dez segundos após o toque, o Safari tentará reproduzir meio segundo de áudio para interromper a música. A contagem inclui o tempo de abertura do app.</p>
+<ul id="log"></ul>
+</section>
+<button id="manual" class="outline full">Testar agora no Safari</button>
+<small>Se a música continuar tocando ao voltar, tente este botão. Ele reproduz o áudio escolhido imediatamente e pode interromper a mídia ativa.</small>
+<audio id="probe" playsinline preload="auto"></audio>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const probe=el('probe');
+// A valid PCM track with zero samples, not a muted element. The optional
+// tone follows a silent lead-in so the initial tap can prime the element.
+function sample(tone){
+ const hz=16000,n=hz/2,b=new ArrayBuffer(44+n*2),v=new DataView(b);
+ const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)));
+ const u16=(i,x)=>v.setUint16(i,x,true),u32=(i,x)=>v.setUint32(i,x,true);
+ tag(0,'RIFF');u32(4,b.byteLength-8);tag(8,'WAVEfmt ');u32(16,16);
+ u16(20,1);u16(22,1);u32(24,hz);u32(28,hz*2);u16(32,2);u16(34,16);
+ tag(36,'data');u32(40,n*2);
+ if(tone)for(let i=4000;i<7200;i++)
+  v.setInt16(44+2*i,3100*Math.sin(2*Math.PI*660*i/hz)*Math.sin(Math.PI*(i-4000)/3200)**2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+}
+const files={silent:sample(false),tone:sample(true)};
+let run=null,mode='silent';
+const show=(title,info)=>{el('title').textContent=title;el('info').textContent=info};
+function record(r,msg){
+ if(r!==run)return;
+ const row=document.createElement('li');
+ row.textContent=((Date.now()-r.start)/1000).toFixed(1).replace('.',',')+' s · '+msg;
+ el('log').append(row);
+}
+function cancel(){
+ if(run){clearTimeout(run.timer);clearTimeout(run.watch);run=null}
+ probe.pause();
+}
+function choose(key){
+ cancel();
+ mode=key;
+ for(const k of Object.keys(files))el(k).setAttribute('aria-pressed',String(k===key));
+ probe.src=files[key];
+ el('log').replaceChildren();
+ show('Pronto para testar',key==='tone'?'Ouça se o bipe toca e se a música fica pausada.':'Observe se a música para e permanece pausada.');
+}
+for(const key of Object.keys(files))el(key).onclick=()=>choose(key);
+probe.src=files[mode];
+function late(r){
+ clearTimeout(r.timer);clearTimeout(r.watch);r.done=true;probe.pause();
+ record(r,'Prazo ultrapassado');
+ show('O teste atrasou','O navegador pode ter suspendido a página. Cancelei a tentativa para evitar interromper a música fora de hora.');
+}
+function attempt(r){
+ if(run!==r||r.done)return;
+ if(r.auto&&Date.now()-r.start>11500)return late(r);
+ r.fired=true;
+ record(r,document.hidden?'Tentativa em segundo plano':'Tentativa com a página visível');
+ show('Tentando reproduzir…','Aguardando a resposta do navegador.');
+ const failed=e=>{
+  if(run!==r||r.done)return;
+  r.done=true;clearTimeout(r.watch);
+  record(r,e.name||'Erro de reprodução');
+  show('O áudio não iniciou','O navegador não conseguiu tocar a mídia. Se a música ainda estiver tocando, experimente o teste imediato.');
+ };
+ r.watch=setTimeout(()=>{
+  if(run!==r||r.done)return;
+  r.done=true;probe.pause();record(r,'Sem confirmação');
+  show('Sem resposta a tempo','O navegador não confirmou a reprodução dentro do prazo.');
+ },1500);
+ try{
+  probe.currentTime=0;
+  probe.play().then(()=>{
+   if(run!==r||r.done)return;
+   if(r.auto&&Date.now()-r.start>11500)return late(r);
+   clearTimeout(r.watch);r.done=true;
+   record(r,document.hidden?'Reprodução em segundo plano':'Reprodução com a página visível');
+   show(mode==='tone'?'O navegador iniciou o bipe':'O navegador iniciou o áudio silencioso','A música parou e ficou pausada? Só você consegue confirmar o que aconteceu no YouTube Music.');
+  },failed);
+ }catch(e){failed(e)}
+}
+function begin(auto){
+ cancel();el('log').replaceChildren();
+ const r=run={start:Date.now(),auto,done:false,fired:false};
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ if(!auto)return attempt(r);
+ show('Contando 10 segundos','Fique no YouTube Music por 15 segundos e observe se a música para sozinha.');
+ record(r,'Início do teste');
+ // Prime exactly the element that will be used by the timer in this user gesture.
+ try{probe.play().catch(()=>{});probe.pause();probe.currentTime=0}catch{}
+ r.timer=setTimeout(()=>attempt(r),10000);
+}
+el('launch').addEventListener('click',()=>begin(true));
+el('manual').onclick=()=>begin(false);
+document.addEventListener('visibilitychange',()=>{
+ const r=run;
+ if(!r||r.done||!r.auto)return;
+ record(r,document.hidden?'Saiu da página':'Voltou à página');
+ if(!document.hidden&&Date.now()-r.start>11500)late(r);
+});
+window.addEventListener('pagehide',()=>{
+ if(run&&!run.done){cancel();show('Página fechada','A navegação interrompeu a contagem. Tente abrir o teste diretamente no Safari.')}
+});
+</script>
+</html>
