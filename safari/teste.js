@@ -85,11 +85,21 @@
   if(active!==r||r.playing)return;
   clearTimeout(r.timeout);r.touch=true;
   show('Toque para ouvir','O vídeo não começou sozinho. Toque em Reproduzir ou no play do YouTube.');
-  button(go,'Reproduzir',()=>{r.player.playVideo()});
+  button(go,'Reproduzir',()=>{
+   show('Iniciando o vídeo','Aguardando o YouTube.');
+   go.disabled=true;
+   clearTimeout(r.timeout);
+   r.timeout=setTimeout(()=>error(r),15000);
+   r.player.playVideo();
+  });
  }
  function state(r,code){
   if(active!==r)return;
-  if(code===1){
+  if(code===3&&!r.playing){
+   show('Carregando o vídeo','Aguardando o YouTube. Os 15 segundos ainda não começaram.');
+   clearTimeout(r.timeout);
+   r.timeout=setTimeout(()=>error(r),18000);
+  }else if(code===1){
    clearTimeout(r.timeout);r.playing=true;
    show('Tocando no Safari','O player será fechado no fim do trecho.');
    button(go,'Parar trecho',()=>end(r,'Teste interrompido','O vídeo foi fechado.'));
@@ -144,7 +154,8 @@
       clearTimeout(r.timeout);
       if(!visible()){blocked(r);return}
       r.timeout=setTimeout(()=>blocked(r),6500);
-      player.loadVideoById({videoId:video,startSeconds:from,endSeconds:r.to});
+      // The iframe is already cued with start and end. Keep that playback session.
+      player.playVideo();
      },
      onAutoplayBlocked:()=>blocked(r),
      onStateChange:e=>state(r,e.data),

@@ -12,15 +12,15 @@ async function test(){
  w.DeviceOrientationEvent={requestPermission:async()=>{asks++;return granted?'granted':'denied'}};
  w.YT={Player:class{
   constructor(el,options){
-   players.push(this);this.events=options.events;
+   players.push(this);this.events=options.events;this.params=options.playerVars;
    assert(!node('holder').hidden);assert(node('art').hidden);
    assert.equal(options.playerVars.playsinline,1);
    assert.equal(options.playerVars.end-options.playerVars.start,15);
    Promise.resolve().then(()=>this.events.onReady({target:this}));
   }
-  loadVideoById(args){loads.push(args)}
+
   getCurrentTime(){return now}
-  playVideo(){manual++;this.events.onStateChange({data:1})}
+  playVideo(){if(!this.started){this.started=true;loads.push({startSeconds:this.params.start,endSeconds:this.params.end});return}manual++;this.events.onStateChange({data:1})}
   destroy(){destroyed++}
  }};
  w.eval(fs.readFileSync(__dirname+'/teste.js','utf8'));
