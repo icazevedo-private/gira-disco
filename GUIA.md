@@ -12,15 +12,17 @@ Toque em **YouTube Music** para abrir a faixa sorteada. O jogo escolhe um ponto 
 - **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 10 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
 - **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, toque em **Virar e tocar** e autorize o sensor ou use a contagem. O jogo toca 10 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 
-## Pausa experimental no iPhone
+## Pausa em apps externos
 
-O link normal abre o aplicativo externo e não controla a pausa. Para experimentar a pausa no iOS, crie no app Atalhos um atalho chamado **Gira Disco 10s**.
+No iPhone que vai tocar a música, [baixe o arquivo assinado](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2010s.shortcut). Abra em Arquivos → Downloads e adicione **Gira Disco 10s** sem renomear. O arquivo foi assinado via Shortcuty. Ele contém apenas duas ações. Primeiro, inicia um timer de 10 segundos. Depois, abre a URL recebida do jogo.
 
-1. Adicione **Abrir URLs** usando a variável **Entrada do Atalho**.
-2. Adicione **Aguardar** e selecione 10 segundos.
-3. Adicione **Reproduzir/Pausar** no modo **Pausar**.
+1. Em **Relógio → Timers → Ao Terminar**, selecione **Parar Reprodução**. Inicie um timer curto com essa opção uma vez.
+2. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=4#atalho) no mesmo navegador que vai usar para jogar. Toque em **Instalei e configurei • Ativar**.
+3. Confira a primeira carta. A contagem começa antes da abertura da faixa, então o tempo de carregamento e as permissões reduzem o trecho. Se soar um alarme, confira a configuração do timer. Após a partida, volte a selecionar um som para os próximos timers.
 
-Na carta, toque em **Pausa de 10 s no iPhone** e ative a opção. O botão principal passa a chamar o atalho com o link da gravação. O comando pausa a mídia ativa do aparelho. O tempo conta a partir da abertura do link. Anúncios, carregamento, permissões e a execução em segundo plano podem afetar o resultado. Desative em **Configurar atalho**. Os QR codes continuam usando os links dos serviços.
+O atalho é essencial para o jogo acionar o timer no iPhone. Ele depende de o Relógio manter a opção escolhida. O navegador não consegue confirmar se a música parou. Com dois celulares, configure apenas o do DJ. Os QR codes continuam contendo os links das faixas. Use o leitor do modo DJ para acionar o atalho.
+
+No Android e em outros aparelhos, a pausa em apps externos é manual. Para um trecho de até 10 s controlado pelo jogo, use o baralho **Meus áudios**.
 
 ## Acervo e datas
 
@@ -40,12 +42,8 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ
 
-No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=3#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=4#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
 
 O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
 
 O ponto sorteado é preservado entre os links de YouTube Music e YouTube. Mantenha o QR padrão para transmitir o tempo. Deezer, Spotify e Apple Music usam links de faixa sem tempo. Se faltar o serviço preferido, escolha outro serviço ou abra a alternativa sugerida.
-
-A configuração de pausa vale para os dois modos neste navegador. Por padrão o cronômetro só marca o tempo. Além do Atalhos, há uma [página de teste](https://icazevedo-private.github.io/gira-disco/teste-pausa.html) de interrupção por áudio. Se funcionar no seu aparelho, ative **Usar silêncio** ou **Usar bipe**. São tentativas experimentais. O navegador pode bloquear a abertura automática ou suspender a página durante o prazo de 10 segundos. O botão de abertura manual reinicia a contagem.
-
-**No iPhone**, volte ao Safari assim que a música começar e mantenha o site visível até o final. O serviço precisa continuar tocando em segundo plano. O jogo evita tentar uma interrupção atrasada e oferece **Tentar pausar agora** para repetir a tentativa manualmente. O teste positivo no primeiro plano não garante que o áudio de outro app ficará pausado.

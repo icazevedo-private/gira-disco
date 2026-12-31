@@ -1,13 +1,15 @@
 const {JSDOM}=require('jsdom'),{indexedDB}=require('fake-indexeddb'),assert=require('node:assert/strict'),fs=require('fs'),jsQR=require('jsqr');
 const read=f=>fs.readFileSync(f,'utf8')
 const {window:w}=new JSDOM(read('index.html'),{url:'https://icazevedo-private.github.io/gira-disco/',runScripts:'outside-only'});
+Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) Mobile Safari'});
+w.localStorage.setItem('gira.probe','"silent"');w.localStorage.setItem('gira.shortcut','true');
 w.indexedDB=indexedDB;w.scrollTo=()=>{};w.matchMedia=()=>({matches:true});w.HTMLElement.prototype.scrollIntoView=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
 let started=0, lastStart;w.AudioContext=class {state='running';async resume(){}async decodeAudioData(){return {duration:142.5}}createBufferSource(){return {start:(...args)=>{started++;lastStart=args},connect(){},stop(){}}}};
 w.DeviceOrientationEvent=class{static async requestPermission(){return 'granted'}};w.isSecureContext=true;
 w.addEventListener('error',e=>{throw e.error})
-const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={startClock,decodeCard,djResult,base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
+const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={decodeCard,djResult,base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
 const b=api.base,ids=b.map(s=>s.id);
 assert.equal(b.length,323);
@@ -65,24 +67,7 @@ async function checkDJ(){
  click('dj');assert.equal(find('#djService').value,'YouTube Music');
  find('#djService').value='Deezer';change(find('#djService'));click('scan');await wait(40);
  assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,1);assert.equal(opened[0],sample[1][1]);
- assert.match(find('#clipTime').textContent,/10 s/);
- // Exercise the optional interruption timer without playing external audio.
- const realNow=w.Date.now,realInterval=w.setInterval;
- let simulated=0,tick,attempts=0;
- Object.defineProperty(d,'hidden',{configurable:true,value:false});
- w.Date.now=()=>simulated;w.setInterval=fn=>{tick=fn;return 0};
- w.URL.createObjectURL=()=> 'blob:probe';w.URL.revokeObjectURL=()=>{};
- w.Audio=class{play(){attempts++;return Promise.resolve()}pause(){}};
- click('shortcut');click('probe:silent');api.startClock();assert.equal(attempts,1);
- simulated=9900;tick();assert.equal(attempts,1);
- simulated=10000;tick();assert.equal(attempts,2);
- api.startClock();simulated=26500;tick();assert.equal(attempts,3);
- assert.match(find('#clipTime').textContent,/atrasou/);
- Object.defineProperty(d,'hidden',{configurable:true,value:true});
- api.startClock();simulated+=10000;tick();assert.equal(attempts,4);
- delete d.hidden;Object.defineProperty(d,'hidden',{configurable:true,value:false});
- click('pauseNow');assert.equal(attempts,5);
- w.Date.now=realNow;w.setInterval=realInterval;
+ assert(!find('#clipTime'));assert(!find('.manualPause'));
  click('shortcut');click('toggleShort');assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[1][1]);
  click('scan');await wait(40);assert.equal(new URL(opened[1]).searchParams.get('text'),sample[1][1]);
  click('shortcut');click('toggleShort');click('home');click('dj');assert.equal(find('#djService').value,'Deezer');
@@ -101,8 +86,33 @@ async function checkDJ(){
  console.log('DJ camera simulation and real QR image decoding, preferred service, fallback, timer, shortcuts, denied permission and cleanup OK')
 }
 
+async function checkSetup(){
+ const d=w.document,find=s=>d.querySelector(s);
+ assert(!w.localStorage.getItem('gira.probe'));assert(!w.localStorage.getItem('gira.shortcut'));
+ assert(find('.home .timing'));click('shortcut');
+ const a=find('a.install');assert.equal(a.download,'Gira Disco 10s.shortcut');
+ assert(fs.readFileSync(a.download).subarray(0,4).equals(Buffer.from('AEA1')));
+ assert.equal(decodeURIComponent(new URL(a.href).pathname.split('/').pop()),a.download);
+ assert.match(d.querySelector('dialog').textContent,/Parar Reprodução/);
+ click('close');click('new');click('target:5');click('shortcut:setup');click('close');
+ assert.equal(find('[data-go="target:5"]').getAttribute('aria-pressed'),'true');
+ click('shortcut:setup');click('toggleShort');assert(find('dialog .timing.enabled'));
+ click('start');assert.match(find('.media a').href,/^shortcuts:/);
+ click('open');assert([...d.querySelectorAll('dialog a')].every(a=>a.href.startsWith('shortcuts:')));
+ click('close');click('qr');assert(find('dialog a').href.startsWith('https://'));click('close');
+ click('shortcut');click('toggleShort');click('score');click('end');click('home');
+ const aw=new JSDOM(read('index.html'),{url:'https://icazevedo-private.github.io/gira-disco/',runScripts:'outside-only'}).window;
+ Object.defineProperty(aw.navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 15) Chrome Mobile'});
+ aw.indexedDB=indexedDB;aw.scrollTo=()=>{};aw.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+ aw.HTMLDialogElement.prototype.close=function(){this.open=false};aw.localStorage.setItem('gira.clockShortcut','true');
+ aw.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.androidOn=timerOn()');
+ assert.equal(aw.androidOn,false);assert.match(aw.document.querySelector('.timing').textContent,/manual no Android/);
+ aw.document.querySelector('[data-go="cards"]').click();aw.document.querySelector('[data-go="start"]').click();
+ assert.match(aw.document.querySelector('.media a').href,/^https:/);await wait(30);aw.close();
+ console.log('iOS and Android setup, persisted configuration, shortcut download, timer links and raw QR links OK')
+}
 async function main(){
- await wait(50);await checkDJ();click('new');click('num:2');click('target:3');click('start');let g=api.game();
+ await wait(50);await checkSetup();await checkDJ();click('new');click('num:2');click('target:3');click('start');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
  const primary=()=>w.document.querySelector('.media a.primary').href;
  const first=primary();assert(first.includes('music.youtube.com/watch?v=')&&first.includes('&t='));
