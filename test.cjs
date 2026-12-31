@@ -7,7 +7,9 @@ w.indexedDB=indexedDB;w.scrollTo=()=>{};w.matchMedia=()=>({matches:true});w.HTML
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
 let started=0, lastStart;w.AudioContext=class {state='running';async resume(){}async decodeAudioData(){return {duration:142.5}}createBufferSource(){return {start:(...args)=>{started++;lastStart=args},connect(){},stop(){}}}};
-w.DeviceOrientationEvent=class{static async requestPermission(){return 'granted'}};w.isSecureContext=true;
+let requests=0;
+w.DeviceOrientationEvent=class{static async requestPermission(){requests++;return 'granted'}};
+Object.defineProperty(w.document,'hidden',{configurable:true,value:false});w.isSecureContext=true;
 w.addEventListener('error',e=>{throw e.error})
 const run=s=>w.eval(s);run(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.api={decodeCard,djResult,base,catalog,original,startPoint,roll,shortcutUrl,urls,valid,down,cleanUrl,get,attach,game:()=>game,chosen:()=>chosen,ready:()=>files.size,check:(id)=>files.add(id),mock:()=>{storeFiles=async()=>new Blob(["test"])}}');
 const {$}=w,api=w.api,click=s=>{const el=w.document.querySelector('[data-go="'+s+'"]');assert.ok(el&&!el.disabled,s);el.click()},wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -100,7 +102,7 @@ async function checkSetup(){
  click('start');assert.match(find('.media a').href,/^shortcuts:/);
  click('open');assert([...d.querySelectorAll('dialog a')].every(a=>a.href.startsWith('shortcuts:')));
  click('close');click('qr');assert(find('dialog a').href.startsWith('https://'));click('close');
- click('shortcut');click('toggleShort');click('score');click('end');click('home');
+ click('open');click('shortcut');click('toggleShort');click('score');click('end');click('home');
  const aw=new JSDOM(read('index.html'),{url:'https://icazevedo-private.github.io/gira-disco/',runScripts:'outside-only'}).window;
  Object.defineProperty(aw.navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 15) Chrome Mobile'});
  aw.indexedDB=indexedDB;aw.scrollTo=()=>{};aw.HTMLDialogElement.prototype.showModal=function(){this.open=true};
@@ -111,17 +113,45 @@ async function checkSetup(){
  assert.match(aw.document.querySelector('.media a').href,/^https:/);await wait(30);aw.close();
  console.log('iOS and Android setup, persisted configuration, shortcut download, timer links and raw QR links OK')
 }
+async function autoChecks(){
+ const d=w.document,el=s=>d.querySelector(s),opened=[];
+ const capture=e=>{const a=e.target.closest('a');if(a){e.preventDefault();opened.push(a.href)}};
+ const tilt=beta=>w.dispatchEvent(Object.assign(new w.Event('deviceorientation'),{beta,gamma:0}));
+ d.addEventListener('click',capture);
+ click('cards');assert(el('#autoFlip').checked);
+ el('#flipService').value='Deezer';el('#flipService').dispatchEvent(new w.Event('change',{bubbles:true}));
+ click('start');await wait(15);assert(requests===1);assert(el('.listening'));assert(el('.media a').href.includes('deezer.com'));
+ tilt(175);await wait(470);assert.equal(opened.length,0);
+ tilt(15);tilt(175);click('qr');await wait(455);assert.equal(opened.length,0);click('close');
+ tilt(10);tilt(170);await wait(460);assert.equal(opened.length,1);assert.equal(opened[0],el('.media a').href);
+ tilt(10);tilt(175);click('home');click('resume');await wait(5);tilt(10);tilt(170);await wait(460);assert.equal(opened.length,1);
+ click('skip');await wait(5);tilt(10);tilt(170);await wait(460);assert.equal(opened.length,2);
+ click('open');el('#flipService').value='YouTube Music';el('#flipService').dispatchEvent(new w.Event('change',{bubbles:true}));
+ click('open');click('shortcut');click('toggleShort');click('skip');await wait(5);
+ tilt(15);tilt(170);await wait(460);assert.equal(opened.length,3);assert.match(opened[2],/^shortcuts:/);assert(new URL(opened[2]).searchParams.get('text').includes('&t='));
+ click('open');click('shortcut');click('toggleShort');
+ click('skip');await wait(5);tilt(15);tilt(175);click('reveal');await wait(450);assert.equal(opened.length,3);
+ click('next');await wait(5);tilt(15);tilt(170);Object.defineProperty(d,'hidden',{value:true});d.dispatchEvent(new w.Event('visibilitychange'));await wait(480);assert.equal(opened.length,3);
+ Object.defineProperty(d,'hidden',{value:false});click('open');el('#autoFlip').click();click('skip');await wait(5);
+ assert(!el('.listening'));assert.equal(requests,1);
+ click('open');w.DeviceOrientationEvent.requestPermission=async()=>{requests++;return 'denied'};el('#autoFlip').click();await wait(5);
+ assert(el('#guide').textContent.includes('indisponível'));click('skip');await wait(5);assert.equal(requests,2);
+ click('open');el('#autoFlip').click();click('open');w.DeviceOrientationEvent.requestPermission=async()=>{requests++;return 'granted'};el('#autoFlip').click();
+ await wait(5);assert(el('.listening'));assert.equal(requests,3);
+ click('score');click('end');click('home');d.removeEventListener('click',capture);
+ console.log('Auto flip OK: service, single prompt, default on, gesture once per card, QR, shortcut, resume, background, denial and retry')
+}
 async function main(){
- await wait(50);await checkSetup();await checkDJ();click('new');click('num:2');click('target:3');click('start');let g=api.game();
+ await wait(50);await checkSetup();await autoChecks();await checkDJ();click('new');click('num:2');click('target:3');click('start');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
  const primary=()=>w.document.querySelector('.media a.primary').href;
  const first=primary();assert(first.includes('music.youtube.com/watch?v=')&&first.includes('&t='));
  click('home');click('resume');assert.equal(primary(),first);
- click('reroll');assert.notEqual(primary(),first);
- click('begin');assert(!primary().includes('&t='));click('begin');
- const before=primary();click('shortcut');click('toggleShort');
+ assert(!w.document.querySelector('.player [data-go="shortcut"]'));
+ assert(!w.document.querySelector('.player .clipbar'));
+ const before=primary();click('open');click('shortcut');click('toggleShort');
  assert.equal(new URL(primary()).searchParams.get('text'),before);
- click('shortcut');click('toggleShort');assert.equal(primary(),before);
+ click('open');click('shortcut');click('toggleShort');assert.equal(primary(),before);
  click('qr');assert(w.document.querySelector('#code svg'));assert.equal(w.document.querySelector('dialog a').href,before);
  click('service:1');assert(w.document.querySelector('dialog a').href.includes('deezer.com/track/'));click('clock');assert(w.document.querySelector('[data-go="clock"]').disabled);click('close');click('open');assert(w.document.querySelector('dialog a'));click('close');click('skip');assert.equal(g.deck.length,319);
  click('home');click('resume');assert(!w.document.querySelector('.answer'));
@@ -138,9 +168,9 @@ async function main(){
  for(const [name,value] of Object.entries({year:2021,artist:'Exemplo',title:'<teste>',url:'https://music.youtube.com/watch?v=12345678901'}))form.elements[name].value=value;
  form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(w.document.querySelectorAll('#list button').length,1);assert(w.document.querySelector('#list').textContent.includes('<teste>'));
  click('home');click('cards');click('start');g=api.game();
- api.check(g.card);api.mock();click('home');click('resume');click('flip');await wait(10);
+ api.check(g.card);api.mock();click('home');click('resume');await wait(10);
  const tilt=(beta)=>w.dispatchEvent(Object.assign(new w.Event('deviceorientation'),{beta,gamma:0}));
- tilt(175);tilt(30);await wait(470);assert.equal(started,0);tilt(175);await wait(500);assert.equal(started,1);assert.equal(lastStart[2],10);assert(lastStart[1]>0);click('pause');click('flip');click('count');await wait(3200);assert.equal(started,2);
+ tilt(175);tilt(30);await wait(470);assert.equal(started,0);tilt(175);await wait(500);assert.equal(started,1);assert.equal(lastStart[2],10);assert(lastStart[1]>0);click('pause');click('open');click('flip');await wait(3200);assert.equal(started,2);
  click('reveal');click('next');assert.equal(g.deck.length,322);click('home');click('resume');console.log('UI, persistence, multiplayer, cards, file sensor & countdown mocks OK');
  let checks=0;
  for(const s of api.catalog)for(const [,url] of api.urls(s,.43)){

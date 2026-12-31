@@ -6,18 +6,20 @@ Jogo de linha do tempo da música brasileira para uma a seis pessoas ou equipes.
 
 ## Como ouvir
 
-Toque em **YouTube Music** para abrir a faixa sorteada. O jogo escolhe um ponto com pelo menos 15 segundos de margem no início e no fim de cada gravação do baralho. Ao voltar, você pode repetir o trecho, sortear **Outro trecho** ou ouvir **Do início**.
+**Virar para abrir** vem ligado em Nova partida e Só cartas. Selecione o player preferido e permita o acesso ao movimento ao começar, se solicitado. A preferência fica salva no navegador. Quando surgir uma carta, mantenha a tela ligada, olhe para ela e vire o celular com a tela para baixo por cerca de meio segundo. Se o navegador pedir outra interação ou o sensor estiver indisponível, toque no botão da faixa.
 
-- **Opções** dá acesso à Deezer, ao YouTube, aos demais serviços disponíveis e a **Virar e abrir**. O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
+Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Em **Opções**, você pode mudar o player, configurar a pausa, desativar o gesto ou iniciar a contagem de 3 segundos. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
+
+- O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
 - **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 10 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
-- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, toque em **Virar e tocar** e autorize o sensor ou use a contagem. O jogo toca 10 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
+- **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. No baralho **Meus áudios**, vire a tela para baixo, toque em **Ouvir agora** ou use a contagem. O jogo toca 10 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 
 ## Pausa em apps externos
 
 No iPhone que vai tocar a música, [baixe o arquivo assinado](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2010s.shortcut). Abra em Arquivos → Downloads e adicione **Gira Disco 10s** sem renomear. O arquivo foi assinado via Shortcuty. Ele contém apenas duas ações. Primeiro, inicia um timer de 10 segundos. Depois, abre a URL recebida do jogo.
 
 1. Em **Relógio → Timers → Ao Terminar**, selecione **Parar Reprodução**. Inicie um timer curto com essa opção uma vez.
-2. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=4#atalho) no mesmo navegador que vai usar para jogar. Toque em **Instalei e configurei • Ativar**.
+2. Abra [Configurar pausa](https://icazevedo-private.github.io/gira-disco/?v=5#atalho) no mesmo navegador que vai usar para jogar. Toque em **Instalei e configurei • Ativar**.
 3. Confira a primeira carta. A contagem começa antes da abertura da faixa, então o tempo de carregamento e as permissões reduzem o trecho. Se soar um alarme, confira a configuração do timer. Após a partida, volte a selecionar um som para os próximos timers.
 
 O atalho é essencial para o jogo acionar o timer no iPhone. Ele depende de o Relógio manter a opção escolhida. O navegador não consegue confirmar se a música parou. Com dois celulares, configure apenas o do DJ. Os QR codes continuam contendo os links das faixas. Use o leitor do modo DJ para acionar o atalho.
@@ -42,7 +44,7 @@ Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
 ## Modo DJ
 
-No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=4#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+No celular que toca a música, abra [Modo DJ](https://icazevedo-private.github.io/gira-disco/?v=5#dj). Escolha o serviço e toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
 
 O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
 
