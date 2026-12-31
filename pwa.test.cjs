@@ -34,7 +34,7 @@ function fire(kind,request){
  }
  const req=(url,mode='navigate')=>fire('fetch',{method:'GET',mode,url});
  assert.equal(await req(root),'cached');assert.equal(await req(root+'?v=7#dj'),'cached');
- assert.equal(await req(root+'app.js?v=19','cors'),'cached');
+ assert.equal(await req(root+'app.js?v=20','cors'),'cached');
  for(const file of ['android/Gira-Disco-DJ.apk?v=17','Gira%20Disco%2030s.shortcut?v=19','Gira-Disco-30s.zip?v=19','Gira%20Disco%2030s.shortcut','Gira-Disco-30s.zip','Gira%20Disco%2015s.shortcut','Gira%20Disco%2015s.shortcut?v=7','Gira-Disco-15s.zip']){
   assert(!stored.has(root+file));
   for(const mode of ['navigate','no-cors'])assert.equal(req(root+file,mode),undefined);

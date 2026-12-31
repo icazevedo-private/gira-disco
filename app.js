@@ -49,11 +49,16 @@ if(!Object.hasOwn(chipModes,chipMode)){chipMode='table';save('chipMode',chipMode
 let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||'',counts={}}=read('rules',{});
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
 const CLIP=15, SHORTCUT_SECONDS=30;
+// Use the shortest known edition. Keep room for the full clip and for the player to pause.
+function startWindow(seconds,duration=SHORTCUT_SECONDS){
+ const limit=Number.isFinite(seconds)&&seconds>duration?Math.floor(seconds-duration):0;
+ const margin=Math.min(15,Math.floor(limit/4));
+ return {first:margin,last:limit-margin};
+}
 function startPoint(seconds,seed,duration=SHORTCUT_SECONDS){
- if(!Number.isFinite(seconds)||seconds<=duration||!seed)return 0;
- const pad=Math.min(15,Math.floor((seconds-duration)/4));
- const last=Math.max(pad,Math.floor(seconds-duration-pad));
- return pad+Math.floor(seed*(last-pad+1));
+ if(!Number.isFinite(seed)||seed<=0)return 0;
+ const {first,last}=startWindow(seconds,duration);
+ return Math.min(last,first+Math.floor(seed*(last-first+1)));
 }
 function roll(){return Math.random()||0.5}
 function urls(s,seed=0){
@@ -145,7 +150,8 @@ function decodeCard(raw){
    return {links:[[service,key]],known:false};
   }
   const sec=time&&/^\d{1,4}s?$/.test(time)?parseInt(time,10):0;
-  const offset=sec>0&&sec<=song.seconds-SHORTCUT_SECONDS&&song.yt&&key.includes('/watch?v=')?sec:0;
+  // Older QR codes may have been generated with a longer album duration.
+  const offset=song.yt&&key.includes('/watch?v=')?Math.min(sec,startWindow(song.seconds).last):0;
   const links=urls(song).map(([name,url])=>[name,url+(offset&&name.startsWith('YouTube')?'&t='+offset+(name==='YouTube'?'s':''):'')]);
   return {links,known:true};
  }catch{return null}

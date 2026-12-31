@@ -73,7 +73,7 @@ Para usar o **Spotify**, selecione-o em **Player preferido** ou, no aparelho que
 
 Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
 
-- O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
+- O ponto sorteado vale para YouTube Music e YouTube. O início nunca ultrapassa a duração da gravação menos 30 segundos. Quando o álbum e o link têm durações diferentes, o jogo considera a menor duração verificada. Também reserva até 15 segundos de margem no fim, inclusive ao ler códigos antigos no site ou no DJ 1.4. Os links do acervo abrem as faixas desde o começo.
 - **QR do DJ** mostra o código para o segundo celular. Toque em **Mostrar QR em todas as cartas** para deixar o celular da partida só com o jogo. Desmarque essa opção na engrenagem para voltar a tocar nele.
 - **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. Para usar os arquivos em uma nova partida, selecione o baralho **Meus áudios**. Vire a tela para baixo ou toque em **Ouvir agora**. O jogo toca 15 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 

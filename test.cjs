@@ -49,7 +49,21 @@ assert(!b.includes(api.original[301]));assert(b.some(x=>x.title==='A Queda'));
 for(const x of api.catalog){
  assert.match(x.yt,/^[0-9A-Za-z_-]{11}$/);assert(x.seconds>30&&x.ytAlbum);
  if(b.includes(x)||api.world.includes(x))assert(!/\b(ao vivo|en vivo|live|acústico|acustico|remix|unplugged)\b/i.test(x.ytAlbum));
- for(const seed of [0,.00001,.3,.77,.999999]){
+ const last=x.seconds-30-Math.min(15,Math.floor((x.seconds-30)/4));
+ assert.equal(api.startPoint(x.seconds,1),last);
+ for(const t of [last-1,last,x.seconds-30,x.seconds-1,9999]){
+  for(const index of [0,2]){
+   const raw=api.urls(x)[index][1]+'&t='+t+(index===2?'s':'');
+   const card=api.decodeCard(raw);
+   assert(card.known);
+   for(const service of [0,2]){
+    const actual=parseInt(new URL(card.links[service][1]).searchParams.get('t'),10);
+    assert.equal(actual,Math.min(t,last));
+    assert(actual+30<=x.seconds);
+   }
+  }
+ }
+ for(const seed of [0,.00001,.3,.77,.999999,1,1.5]){
   const links=api.urls(x,seed),point=api.startPoint(x.seconds,seed);
   const music=new URL(links[0][1]);assert.equal(music.hostname,'music.youtube.com');
   assert.equal(music.searchParams.get('v'),x.yt);
@@ -63,7 +77,13 @@ for(const x of api.catalog){
   assert.equal(shortcut.searchParams.get('name'),'Gira Disco 30s');assert.equal(shortcut.searchParams.get('text'),music.href);
  }
 }
-assert.equal(api.startPoint(8,.7),0);
+for(const duration of [8,30,30.95,NaN,Infinity,undefined])assert.equal(api.startPoint(duration,.7),0);
+for(const seed of [-2,NaN,null,Infinity])assert.equal(api.startPoint(200,seed),0);
+const guns=api.catalog.find(x=>x.yt==='1w7OgIMMRc4');
+assert.equal(guns.seconds,303);
+assert.equal(api.startPoint(guns.seconds,.999999),258);
+assert.equal(api.decodeCard('https://music.youtube.com/watch?v=1w7OgIMMRc4&t=312').links[0][1],'https://music.youtube.com/watch?v=1w7OgIMMRc4&t=258');
+console.log('All 647 tracks leave at least 30 seconds on YouTube and YouTube Music, including older DJ QR codes');
 console.log('Studio and original editions, timestamps and iOS links OK');
 for(const p of ['dz','isrc'])assert.equal(new Set(b.map(x=>x[p])).size,323);
 assert.equal(new Set(b.map(x=>x.artist+x.title)).size,323);

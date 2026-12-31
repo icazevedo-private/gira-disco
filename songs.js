@@ -1,4 +1,4 @@
-// Ano, música, intérprete, Deezer, álbum da edição digital, Spotify, Apple Music, ISRC, YouTube Music, duração em segundos, álbum no YouTube Music.
+// Ano, música, intérprete, Deezer, álbum da edição digital, Spotify, Apple Music, ISRC, YouTube Music, menor duração verificada em segundos, álbum no YouTube Music.
 // Os índices identificam cartas em partidas salvas. Acrescente novas faixas no final.
 const SONGS=[
 [1917, "Pelo Telefone", "Baiano", 132141600, "Aquarela do Brasil (Original Recordings 1904 -1929)", "6ZpQ1csfD1NUe9oskVcfYa", "", "FR59R1693043", "5J-WcQYsq-M", 195, "Aquarela do Brasil (Original Recordings 1904 -1929)"],
@@ -478,7 +478,7 @@ const WORLD=[
 [1987, "La Bamba", "Los Lobos", 4736112, "La Bamba (Original Motion Picture Soundtrack)", "1LeDn7zwuFLzqbqNiZ53an", "", "USRH10802794", "P8PYQvl5HP4", 175, "La Bamba (Original Motion Picture Soundtrack)", "1987"],
 [1987, "I Wanna Dance with Somebody", "Whitney Houston", 75981528, "Whitney", "2tUBqZG2AbRi7Q0BIrVrEj", "", "USAR18700121", "6xzN8Nt0Pok", 292, "Whitney", "1987"],
 [1987, "(I've Had) The Time of My Life", "Bill Medley & Jennifer Warnes", 93592720, "The Best Of Bill Medley", "2JCTiiJQFWQNC0Zp8rsJRB", "", "USRC18805767", "6eyCDj1s4NI", 291, "Dirty Dancing (Original Motion Picture Soundtrack)", "1988"],
-[1987, "Sweet Child O' Mine", "Guns N' Roses", 518457332, "Appetite For Destruction", "7snQQk1zcKl8gZ92AnueZW", "", "USGF18714809", "1w7OgIMMRc4", 357, "Appetite For Destruction", "1988"],
+[1987, "Sweet Child O' Mine", "Guns N' Roses", 518457332, "Appetite For Destruction", "7snQQk1zcKl8gZ92AnueZW", "", "USGF18714809", "1w7OgIMMRc4", 303, "Appetite For Destruction", "1988"],
 [1987, "Never Gonna Give You Up", "Rick Astley", 3786023472, "Whenever You Need Somebody", "4PTG3Z6ehGkBFwjybzWkR8", "", "GBARL9300135", "lYBUbBu4W08", 214, "Whenever You Need Somebody", "1988"],
 [1988, "Baby Can I Hold You", "Tracy Chapman", 2271566, "Tracy Chapman", "2DjWsDGgL1xNbhnr7f6t5F", "", "USEE10180931", "5tDtNUEKZDQ", 194, "Tracy Chapman", "1988"],
 [1988, "Don't Worry Be Happy", "Bobby McFerrin", 3152167, "The Best Of Bobby McFerrin", "4v52HuhZqVV0eNpP6vzH5I", "", "USEM38800361", "qTuntvl6oLQ", 292, "The Best Of Bobby McFerrin", "1988"],
