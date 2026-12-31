@@ -34,7 +34,11 @@ function fire(kind,request){
  }
  const req=(url,mode='navigate')=>fire('fetch',{method:'GET',mode,url});
  assert.equal(await req(root),'cached');assert.equal(await req(root+'?v=7#dj'),'cached');
- assert.equal(await req(root+'app.js?v=7','cors'),'cached');
+ assert.equal(await req(root+'app.js?v=8','cors'),'cached');
+ for(const file of ['Gira%20Disco%2015s.shortcut','Gira%20Disco%2015s.shortcut?v=7','Gira-Disco-15s.zip']){
+  assert(!stored.has(root+file));
+  for(const mode of ['navigate','no-cors'])assert.equal(req(root+file,mode),undefined);
+ }
  assert.equal(req('https://music.youtube.com/'),undefined);
  assert.equal(req(root+'other-page.html'),undefined);
  online=true;assert((await req(root)).ok);

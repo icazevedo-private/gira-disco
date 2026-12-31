@@ -7,7 +7,7 @@ Jogo de linha do tempo da música brasileira para uma a seis pessoas ou equipes.
 ## Primeira vez no iPhone
 
 1. Abra [Gira Disco](https://icazevedo-private.github.io/gira-disco/) no Safari. Em **Compartilhar → Adicionar à Tela de Início**, mantenha **Abrir como App da Web** ativado. Abra pelo ícone do jogo.
-2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2015s.shortcut?v=7), abra em **Arquivos → Downloads** e adicione **Gira Disco 15s** sem renomear.
+2. [Baixe o atalho](https://icazevedo-private.github.io/gira-disco/Gira%20Disco%2015s.shortcut), abra em **Arquivos → Downloads** e adicione **Gira Disco 15s** sem renomear. Se o nome terminar em `.html`, [baixe o ZIP](https://icazevedo-private.github.io/gira-disco/Gira-Disco-15s.zip) e toque nele em **Arquivos** para extrair o atalho.
 3. Toque em **Ver código no Atalhos**. Memorize os quatro dígitos e permita abrir o Gira Disco. Digite o código no jogo e toque em **Ativar e jogar**.
 
 Cada iPhone precisa dessa configuração. O código exibido pelo atalho sem entrada serve para orientar a instalação. Fica salvo localmente que a etapa foi concluída. O site não consegue consultar os atalhos instalados. Em Android, iPad e computador, jogue diretamente pelo navegador.

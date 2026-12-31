@@ -109,11 +109,21 @@ async function checkReturn(type){
  w.document.dispatchEvent(new w.Event('visibilitychange'));
  assert.equal(JSON.parse(w.localStorage.getItem('gira.return')),null);
 }
+function checkDownloads(doc){
+ const direct=doc.querySelector('a.install');
+ assert.equal(direct.getAttribute('href'),encodeURIComponent('Gira Disco 15s.shortcut'));
+ const backup=doc.querySelector('a[download$=".zip"]');
+ assert.equal(backup.download,'Gira-Disco-15s.zip');
+ assert.equal(backup.getAttribute('href'),backup.download);
+ assert(!doc.querySelector('a[href^="webapp:"]'));
+}
 async function checkSetup(){
  for(const hash of ['','#dj','#atalho']){
   const win=await subtest('iPhone',false,hash);
   assert(!win.document.querySelector('[data-go],#activation'));
-  assert.equal(win.document.querySelector('a[href^="webapp:"]').href,'webapp://icazevedo-private.github.io/gira-disco/');
+  assert(!win.document.querySelector('a[href^="webapp:"]'));
+  assert.match(win.document.querySelector('main').textContent,/Saia do Safari e toque no ícone/);
+  checkDownloads(win.document);
   win.close();
  }
  const locked=await subtest('iPhone',true,'#dj');assert(locked.document.querySelector('#activation'));assert(!locked.document.querySelector('#djService'));locked.close();
@@ -124,11 +134,13 @@ async function checkSetup(){
 
  const d=w.document,find=s=>d.querySelector(s);
  assert(!w.localStorage.getItem('gira.probe'));assert(!w.localStorage.getItem('gira.shortcut'));
+ checkDownloads(d);
  assert(!find('.home'));assert(find('#activation'));assert(!find('[data-go]'));
  assert.equal(find('a[href^="shortcuts:"]').href,'shortcuts://run-shortcut?name=Gira%20Disco%2015s');
  find('#pin').value='9999';find('form').requestSubmit();assert(find('#activationError').textContent);
  assert(!find('[data-go]'));
  find('#pin').value='4275';find('form').requestSubmit();assert(find('.home .timing.enabled'));click('shortcut');
+ checkDownloads(d.querySelector('dialog'));
  const a=find('a.install');assert.equal(a.download,'Gira Disco 15s.shortcut');
  assert(fs.readFileSync(a.download).subarray(0,4).equals(Buffer.from('AEA1')));
  assert.equal(decodeURIComponent(new URL(a.href).pathname.split('/').pop()),a.download);

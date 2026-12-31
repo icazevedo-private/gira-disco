@@ -71,13 +71,15 @@ function jump(url,label,cls='primary full'){
  return '<a class="btn '+cls+'" href="'+h(url)+'" rel="noreferrer">'+icon('play')+label+'</a>'
 }
 const playLink=url=>shortcutOn()?shortcutUrl(url):url;
-const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'?v=7" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>';
+const downloadShortcut='<a class="btn full install" href="'+encodeURIComponent(shortcutFile)+'" download="'+shortcutFile+'">'+icon('download')+'Baixar atalho para iPhone</a>'+
+ '<details><summary>O arquivo veio com .html?</summary><p>Baixe o ZIP e toque nele em <b>Arquivos → Downloads</b>. Abra <b>'+shortcutFile+'</b> e toque em <b>Adicionar Atalho</b>.</p>'+
+ '<a class="btn outline full" href="Gira-Disco-15s.zip" download="Gira-Disco-15s.zip">'+icon('download')+'Baixar em ZIP</a></details>';
 const pauseInfo='O atalho abre a faixa, aguarda 15 segundos e pausa a mídia ativa. Em seguida, tenta voltar ao Gira Disco. O carregamento pode reduzir o tempo ouvido.';
 try{localStorage.removeItem('gira.probe');localStorage.removeItem('gira.shortcut')}catch{}
 function timingCard(inSetup=false){
  if(inSetup&&source==='local')return '<small class="localNote">O jogo toca até 15 s de cada arquivo.</small>';
  const title=shortcutOn()?'Pausa automática ativada':'Pausa manual'+(/Android/i.test(navigator.userAgent)?' no Android':'');
- const detail=shortcutOn()?'O atalho pausa a faixa e volta ao jogo.':'Com um player externo, o DJ pausa a música.';
+ const detail=shortcutOn()?'O atalho pausa a faixa e tenta voltar ao jogo.':'Com um player externo, o DJ pausa a música.';
  return btn(inSetup?'shortcut:setup':'shortcut','<span class="duration">15 s</span><span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('next'),'timing'+(shortcutOn()?' enabled':''));
 }
 let returnToSetup=false;
@@ -97,18 +99,17 @@ function onboarding(){
   '<p>Abra o jogo pelo ícone para voltar à mesma carta depois de ouvir a música.</p>'+
   '<ol><li>Abra esta página no <b>Safari</b> e toque em '+share+' <b>Compartilhar</b>. Se precisar, toque em <b>•••</b> primeiro.</li>'+
   '<li>Escolha <b>Adicionar à Tela de Início</b>. Mantenha <b>Abrir como App da Web</b> ativado e toque em <b>Adicionar</b>.</li>'+
-  '<li>Toque no ícone <b>Gira Disco</b> na Tela de Início para configurar a pausa.</li></ol>'+
-  '<a class="btn outline full" href="webapp://icazevedo-private.github.io/gira-disco/">Abrir app instalado '+icon('out')+'</a>'+
-  '<details><summary>Baixar o atalho pelo Safari</summary>'+downloadShortcut+'</details>';
+  '<li>Saia do Safari e toque no ícone <b>Gira Disco</b> na Tela de Início para configurar a pausa.</li></ol>'+
+  downloadShortcut;
   return;
  }
  main.innerHTML='<div class="tag"><i></i> PAUSA AUTOMÁTICA</div><h1>Ouça por <em>15 s</em></h1>'+
-  '<p>Configure o atalho uma vez. Ele pausa a música e abre o jogo de novo.</p>'+
+  '<p>Configure o atalho uma vez. Se o jogo não voltar após a pausa, toque no ícone da Tela de Início.</p>'+
   '<ol><li>Baixe o arquivo e abra em <b>Arquivos → Downloads</b>. Toque em <b>Adicionar Atalho</b> e mantenha o nome <b>'+shortcutName+'</b>.'+downloadShortcut+'</li>'+
   '<li>Execute o atalho e anote o código de quatro dígitos. Permita abrir o Gira Disco.'+
   '<a class="btn outline full" href="'+runShortcut+'">'+icon('play')+'Ver código no Atalhos</a></li></ol>'+
   '<form id="activation"><label for="pin">Código do atalho</label><div><input id="pin" type="text" inputmode="numeric" autocomplete="off" maxlength="4" required placeholder="••••" aria-describedby="activationError"><button class="primary" type="submit">Ativar e jogar</button></div><small id="activationError" role="alert"></small></form>'+
-  '<details><summary>Precisa de ajuda?</summary><p>Se o download não aparecer, abra o site no Safari e toque em “Baixar o atalho pelo Safari”. Você também pode executar <b>'+shortcutName+'</b> diretamente no app Atalhos. Se a volta não for automática, use o ícone do Gira Disco.</p></details>';
+  '<details><summary>Precisa de ajuda?</summary><p>Se o download não aparecer, abra o site no Safari e toque em “Baixar atalho para iPhone”. Você também pode executar <b>'+shortcutName+'</b> diretamente no app Atalhos. Se a volta não for automática, use o ícone do Gira Disco.</p></details>';
  $('#activation').addEventListener('submit',e=>{
   e.preventDefault();
   if($('#pin').value.trim()!=='4275'){

@@ -1,10 +1,9 @@
 'use strict';
-const prefix='gira-disco-shell-', current=prefix+'7';
+const prefix='gira-disco-shell-', current=prefix+'8';
 const path=name=>new URL(name,self.registration.scope).href;
-const shell=['./?v=7','style.css?v=7','app.js?v=7','songs.js?v=7','qr.js','jsQR.js',
+const shell=['./?v=8','style.css?v=7','app.js?v=8','songs.js?v=7','qr.js','jsQR.js',
  'cover.svg','disco.svg','display.woff2','text.woff2','manifest.webmanifest',
- 'icon-192.png','icon-512.png','maskable-512.png','apple-touch-icon.png','favicon-32.png','favicon.ico',
- 'Gira%20Disco%2015s.shortcut?v=7'].map(path);
+ 'icon-192.png','icon-512.png','maskable-512.png','apple-touch-icon.png','favicon-32.png','favicon.ico'].map(path);
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(current).then(cache=>cache.addAll(shell.map(url=>new Request(url,{cache:'reload'})))));
 });
@@ -20,6 +19,8 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET')return;
  const u=new URL(req.url);
  if(!u.href.startsWith(self.registration.scope))return;
+ // Let Safari download these files directly. Cached responses can acquire an .html suffix on iOS.
+ if(/\.(shortcut|zip)$/i.test(u.pathname))return;
  const entry=req.mode==='navigate'&&[path('./'),path('index.html')].includes(u.origin+u.pathname);
  if(!entry&&!shell.includes(u.href))return;
  event.respondWith((async()=>{
