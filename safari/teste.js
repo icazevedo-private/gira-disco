@@ -1,15 +1,12 @@
 'use strict';
 (()=>{
- const get=id=>document.getElementById(id);
- const go=get('go'),alt=get('alt'),holder=get('holder'),art=get('art'),bar=document.querySelector('progress');
- const video='doN4t5NKW-k',seconds=15;
+ const el=id=>document.getElementById(id),go=el('go'),alt=el('alt'),holder=el('holder'),bar=document.querySelector('progress');
+ const seconds=15, video='doN4t5NKW-k';
  const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- let api,active,armed=false,up=false,hold,sensorTimeout,previous=-1;
- function show(title,guide){
-  get('heading').textContent=title;get('guide').textContent=guide;
- }
- function button(el,label,action){
-  el.hidden=!label;el.disabled=false;el.textContent=label;el.onclick=action;
+ let api,current,up=false,hold;
+ function show(title,guide){el('heading').textContent=title;el('guide').textContent=guide}
+ function button(node,label,action){
+  node.hidden=!label;node.disabled=false;node.textContent=label;node.onclick=action;
  }
  function loadAPI(){
   if(window.YT?.Player)return Promise.resolve(window.YT);
@@ -23,139 +20,79 @@
   return api;
  }
  function resetTilt(){clearTimeout(hold);hold=null;up=false}
- function idleButtons(){
-  document.body.classList.toggle('armed',armed);
-  if(armed){
-   button(go,'Tocar sem virar',()=>start(false));
-   button(alt,'Desativar movimento',disable);
-  }else{
-   button(go,'Ativar movimento',enable);
-   button(alt,'Testar sem virar',()=>start(false));
-  }
+ function clear(r){
+  resetTilt();clearInterval(r.watch);clearTimeout(r.timeout);clearTimeout(r.pause);
  }
- function disable(){
-  armed=false;resetTilt();clearTimeout(sensorTimeout);
-  window.removeEventListener('deviceorientation',tilt);
-  show('Vire para ouvir','Ative o movimento ou use o botão para testar o player.');idleButtons();
- }
- function tilt({beta,gamma}){
-  if(active||!armed||document.hidden||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
-  clearTimeout(sensorTimeout);
-  const z=Math.cos(beta*Math.PI/180)*Math.cos(gamma*Math.PI/180);
-  if(z>-.78){
-   clearTimeout(hold);hold=null;
-   if(z>-.2)up=true;
-  }else if(up&&hold==null){
-   hold=setTimeout(()=>{if(armed&&up&&!active&&!document.hidden)start(true)},380);
-  }
- }
- async function enable(){
-  go.disabled=true;alt.disabled=true;
-  try{
-   const sensor=window.DeviceOrientationEvent;
-   if(!sensor||!window.isSecureContext)throw Error('sensor');
-   if(sensor.requestPermission&&await sensor.requestPermission()!=='granted')throw Error('permission');
-   resetTilt();armed=true;
-   window.addEventListener('deviceorientation',tilt);
-   show('Vire a tela para baixo','Comece com a tela voltada para você. Ao virar, segure o celular nessa posição até ouvir o trecho.');
-   sensorTimeout=setTimeout(()=>{
-    if(!active&&armed)show('Aguardando movimento','Mova o celular com a tela para cima. Se o sensor não responder, toque em Tocar sem virar.');
-   },4500);
-   loadAPI().catch(()=>{});
-  }catch(e){
-   show(e.message==='permission'?'Movimento bloqueado':'Sensor indisponível','Você ainda pode testar o início aleatório e o corte de 15 segundos sem virar o celular.');
-  }
-  idleButtons();
- }
- function end(r,title,description,finished=false){
-  if(active!==r)return;
-  active=null;clearTimeout(r.timeout);clearInterval(r.watch);resetTilt();
+ function close(r,title,guide){
+  if(current!==r)return;
+  current=null;clear(r);window.removeEventListener('deviceorientation',tilt);
   try{r.player?.destroy()}catch{}
-  holder.replaceChildren();holder.hidden=true;art.hidden=false;
-  if(finished)bar.value=seconds;
-  show(title,description+(armed?' Vire a tela para cima e depois para baixo para tentar de novo.':''));
-  idleButtons();
-  if(!armed)button(alt,'Testar de novo sem virar',()=>start(false));
- }
- function finish(r){
-  const kind=r.touch?'Com toque':r.flipped?'Ao virar':'Pelo botão';
-  end(r,'Fim do trecho',kind+' • '+format(r.from)+' a '+format(r.to)+'.',true);
- }
- function blocked(r){
-  if(active!==r||r.playing)return;
-  clearTimeout(r.timeout);r.touch=true;
-  show('Toque para ouvir','O vídeo não começou sozinho. Toque em Reproduzir ou no play do YouTube.');
-  button(go,'Reproduzir',()=>{
-   show('Iniciando o vídeo','Aguardando o YouTube.');
-   go.disabled=true;
-   clearTimeout(r.timeout);
-   r.timeout=setTimeout(()=>error(r),15000);
-   r.player.playVideo();
-  });
- }
- function state(r,code){
-  if(active!==r)return;
-  if(code===3&&!r.playing){
-   show('Carregando o vídeo','Aguardando o YouTube. Os 15 segundos ainda não começaram.');
-   clearTimeout(r.timeout);
-   r.timeout=setTimeout(()=>error(r),18000);
-  }else if(code===1){
-   clearTimeout(r.timeout);r.playing=true;
-   show('Tocando no Safari','O player será fechado no fim do trecho.');
-   button(go,'Parar trecho',()=>end(r,'Teste interrompido','O vídeo foi fechado.'));
-   button(alt,'',null);
-   if(!r.watch)r.watch=setInterval(()=>{
-    if(active!==r)return;
-    const t=r.player.getCurrentTime();
-    if(!Number.isFinite(t))return;
-    bar.value=Math.max(0,t-r.from);
-    if(t>=r.to)finish(r);
-   },100);
-  }else if(code===0&&r.playing)finish(r);
-  else if(code===2&&r.playing){
-   if(r.player.getCurrentTime()>=r.to-.2){finish(r);return}
-   show('Trecho pausado','Toque no play do YouTube para continuar.');
-  }
+  holder.replaceChildren();holder.hidden=true;el('art').hidden=false;el('range').hidden=true;
+  show(title,guide);idle();
  }
  function error(r,code){
-  const reason=[101,150].includes(code)?'O YouTube não liberou este vídeo para reprodução incorporada.':
-   code===153?'O YouTube não identificou a página. Abra o link diretamente no Safari.':
-   'Confira a conexão e se o Safari permite carregar o YouTube.';
-  end(r,'Falha no player',reason+(code?' (Erro '+code+')':''));
+  const msg=[101,150].includes(code)?'Este vídeo não permite reprodução incorporada.':
+   code===153?'Abra o link diretamente no Safari.':'Confira sua conexão e tente novamente.';
+  close(r,'Falha no player',msg+(code?' (Erro '+code+')':''));
  }
- async function start(flipped){
-  if(active||document.hidden)return;
-  resetTilt();clearTimeout(sensorTimeout);document.body.classList.remove('armed');
-  // Choose within the spoken portion of this 25-minute station tour.
-  let from=30+Math.floor(Math.random()*1380);
-  if(from===previous)from=from===1409?30:from+1;
-  previous=from;
-  const r=active={from,to:from+seconds,flipped,playing:false,touch:false};
-  get('range').hidden=false;get('start').textContent=format(from);get('end').textContent=format(r.to);bar.value=0;
-  show('Preparando o trecho','O tempo começa quando o vídeo tocar.');
-  button(go,'',null);button(alt,'Cancelar',()=>end(r,'Teste cancelado','Tente outro trecho quando quiser.'));
+ function idle(){
+  button(go,'Ativar movimento',()=>setup(true));
+  button(alt,'Testar sem virar',()=>setup(false));
+ }
+ function tilt({beta,gamma}){
+  const r=current;
+  if(!r||r.phase!=='ready'||document.hidden||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
+  const z=Math.cos(beta*Math.PI/180)*Math.cos(gamma*Math.PI/180);
+  if(z>-.78){
+   clearTimeout(hold);hold=null;if(z>-.2)up=true;
+  }else if(up&&hold==null){
+   hold=setTimeout(()=>{if(r===current&&r.phase==='ready'&&up&&!document.hidden)start(r,true)},380);
+  }
+ }
+ function nextPoint(last){
+  // Use the narrated section of this 25-minute NASA tour.
+  const p=30+Math.floor(Math.random()*1380);
+  return p===last?p+1:p;
+ }
+ function visible(){
+  const b=holder.getBoundingClientRect();
+  return !document.hidden&&b.height>0&&Math.min(innerHeight,b.bottom)-Math.max(0,b.top)>b.height*.5;
+ }
+ function cancelButton(r){
+  button(alt,'Encerrar teste',()=>close(r,'Teste encerrado','O vídeo foi fechado.'));
+ }
+ async function setup(motion){
+  if(current)return;
+  const r=current={phase:'setup',motion,from:nextPoint(),round:0};
+  go.disabled=alt.disabled=true;
+  if(motion){
+   try{
+    const sensor=window.DeviceOrientationEvent;
+    if(!sensor||!window.isSecureContext)throw Error('sensor');
+    if(sensor.requestPermission&&await sensor.requestPermission()!=='granted')throw Error('permission');
+   }catch(e){
+    close(r,e.message==='permission'?'Movimento bloqueado':'Sensor indisponível','Você pode testar o player sem virar o celular.');return;
+   }
+   if(current!==r)return;
+   window.addEventListener('deviceorientation',tilt);
+  }
+  show('Abrindo o YouTube','Aguarde o botão de play aparecer no vídeo.');
+  button(go,'',null);cancelButton(r);
   try{
-   const YT=await loadAPI();
-   if(active!==r)return;
+   const YT=await loadAPI();if(r!==current)return;
    const target=document.createElement('div');holder.replaceChildren(target);
-   art.hidden=true;holder.hidden=false;
+   el('art').hidden=true;holder.hidden=false;
    holder.scrollIntoView({block:'center',behavior:'instant'});
-   const visible=()=>{
-    const box=holder.getBoundingClientRect();
-    return !document.hidden&&box.height>0&&Math.min(innerHeight,box.bottom)-Math.max(0,box.top)>box.height*.5;
-   };
-   r.timeout=setTimeout(()=>error(r),18000);
+   r.timeout=setTimeout(()=>error(r),20000);
    r.player=new YT.Player(target,{
     width:'100%',height:'100%',videoId:video,
-    playerVars:{origin:location.origin,playsinline:1,controls:1,start:from,end:r.to,autoplay:0},
+    playerVars:{origin:location.origin,playsinline:1,controls:1,start:r.from,autoplay:0},
     events:{
-     onReady:({target:player})=>{
-      if(active!==r)return;
-      clearTimeout(r.timeout);
-      if(!visible()){blocked(r);return}
-      r.timeout=setTimeout(()=>blocked(r),6500);
-      // The iframe is already cued with start and end. Keep that playback session.
-      player.playVideo();
+     onReady:()=>{
+      if(current!==r||r.phase!=='setup')return;
+      clearTimeout(r.timeout);r.phase='prime';
+      if(r.motion)show('Toque no play do YouTube','Toque diretamente no vídeo, com o som ligado. Ele vai tocar por um instante e pausar sozinho. Depois, vire o celular.');
+      else show('Toque no play do YouTube','O vídeo vai tocar por 15 segundos a partir de um ponto aleatório.');
      },
      onAutoplayBlocked:()=>blocked(r),
      onStateChange:e=>state(r,e.data),
@@ -164,11 +101,84 @@
    });
   }catch{error(r)}
  }
+ function ready(r,completed){
+  clear(r);r.phase='ready';
+  const summary=completed?(r.flipped?'Ao virar':'Com toque')+' • '+format(r.from)+' a '+format(r.to)+'. ':'';
+  if(completed){bar.value=seconds;r.round++}
+  show(completed?'Fim do trecho':'Som liberado',summary+(r.motion?'Com a tela voltada para você, vire o celular para baixo.':'Escolha outro trecho para testar.'));
+  button(go,r.motion?'Tocar sem virar':'Tocar outro trecho',()=>start(r,false));cancelButton(r);
+ }
+ function blocked(r){
+  if(current!==r||r.phase!=='starting')return;
+  clearTimeout(r.timeout);r.flipped=false;r.phase='blocked';
+  show('O vídeo não iniciou','Toque diretamente no play do YouTube. O trecho termina sozinho.');
+  button(go,'',null);cancelButton(r);
+ }
+ function range(r){
+  el('range').hidden=false;el('start').textContent=format(r.from);el('end').textContent=format(r.to);bar.value=0;
+ }
+ function start(r,flipped){
+  if(current!==r||r.phase!=='ready'||document.hidden)return;
+  resetTilt();
+  holder.scrollIntoView({block:'center',behavior:'instant'});
+  if(flipped&&!visible()){show('Deixe o player à vista','Role até o vídeo e vire a tela de novo.');return}
+  r.flipped=flipped;r.phase='starting';
+  if(r.round){
+   r.from=nextPoint(r.from);
+   r.player.seekTo(r.from,true);
+  }else r.from=r.player.getCurrentTime()||r.from;
+  r.to=r.from+seconds;range(r);
+  show('Iniciando o trecho','Mantenha o Safari aberto.');button(go,'',null);
+  r.timeout=setTimeout(()=>blocked(r),7000);
+  r.player.playVideo();
+ }
+ function stop(r,finished){
+  if(r!==current||r.phase==='stopping')return;
+  clear(r);r.phase='stopping';r.completed=finished;
+  r.timeout=setTimeout(()=>close(r,'Vídeo fechado','Não foi possível confirmar a pausa.'),2200);
+  r.player.pauseVideo();
+ }
+ function state(r,code){
+  if(current!==r)return;
+  if(code===2&&r.phase==='stopping'){ready(r,r.completed);return}
+  if(code===0){close(r,'Fim do vídeo','Ative o movimento para testar novamente.');return}
+  if(code===2&&r.phase==='playing'){
+   clearInterval(r.watch);r.phase='paused';show('Trecho pausado','Toque no play do YouTube para continuar.');return;
+  }
+  if(code!==1||r.phase==='stopping')return;
+  if(document.hidden){close(r,'Teste interrompido','Mantenha o Safari aberto.');return}
+  if(r.phase==='setup'||r.phase==='prime'){
+   clearTimeout(r.timeout);
+   if(r.motion){
+    r.phase='priming';show('Preparando o som','Aguarde a pausa automática.');
+    r.pause=setTimeout(()=>{if(current===r&&r.phase==='priming')stop(r,false)},320);
+    return;
+   }
+  }
+  if(r.phase==='playing'||r.phase==='priming')return;
+  clear(r);
+  if(r.phase!=='paused'){
+   if(r.phase!=='starting')r.flipped=false;
+   const position=r.player.getCurrentTime();
+   if(position>0)r.from=position;
+   r.to=r.from+seconds;range(r);
+  }
+  r.phase='playing';
+  show('Tocando no Safari','O vídeo vai pausar sozinho após 15 segundos.');
+  button(go,'Parar trecho',()=>stop(r,false));cancelButton(r);
+  r.watch=setInterval(()=>{
+   if(r!==current||r.phase!=='playing')return;
+   const t=r.player.getCurrentTime();
+   if(!Number.isFinite(t))return;
+   bar.value=Math.max(0,t-r.from);
+   if(t>=r.to)stop(r,true);
+  },80);
+ }
  function interrupt(){
   resetTilt();
-  if(active)end(active,'Teste interrompido','Mantenha esta página aberta durante a reprodução.');
+  if(current&&current.phase!=='setup')close(current,'Teste interrompido','Mantenha o Safari aberto durante a reprodução.');
  }
- window.addEventListener('pagehide',interrupt);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
- idleButtons();
+ window.addEventListener('pagehide',interrupt);
+ idle();
 })();
