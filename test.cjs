@@ -49,6 +49,7 @@ for(let i=0;i<b.length;i++)for(let n=0;n<24;n++){const line=ids.slice(0,23);asse
 console.log('catalog OK, 7752 interval tests OK')
 async function checkDJ(){
  const d=w.document,find=s=>d.querySelector(s),change=(el)=>el.dispatchEvent(new w.Event('change',{bubbles:true}));
+ const tilt=beta=>w.dispatchEvent(Object.assign(new w.Event('deviceorientation'),{beta,gamma:0}));
  const sample=api.urls(b[80],.42),url=sample[0][1],opened=[];
  const record=e=>{const a=e.target.closest('a');if(a){e.preventDefault();opened.push(a.href)}};
  d.addEventListener('click',record);
@@ -68,14 +69,24 @@ async function checkDJ(){
  w.navigator.mediaDevices={getUserMedia:async opts=>{assert.equal(opts.audio,false);return media}};
  click('dj');click('settings');assert.equal(find('#djService').value,'YouTube Music');
  find('#djService').value='Deezer';change(find('#djService'));click('close');click('scan');await wait(40);
- assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,1);assert.equal(new URL(opened[0]).searchParams.get('text'),sample[1][1]);assert.equal(new URL(opened[0]).searchParams.get('name'),'Gira Disco 30s');
+ assert.equal(stopped,1);assert(!find('#lens'));assert.equal(opened.length,0);
+ assert.match(find('#djTitle').textContent,/Vire a tela/);
+ tilt(170);await wait(450);assert.equal(opened.length,0);
+ tilt(10);tilt(170);click('settings');await wait(450);assert.equal(opened.length,0);click('close');
+ tilt(10);tilt(170);await wait(450);assert.equal(opened.length,1);assert.equal(new URL(opened[0]).searchParams.get('text'),sample[1][1]);assert.equal(new URL(opened[0]).searchParams.get('name'),'Gira Disco 30s');
  await checkReturn('dj');assert(!find('#clipTime'));assert(!find('.manualPause'));
  assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[1][1]);
- click('scan');await wait(40);assert.equal(new URL(opened[1]).searchParams.get('text'),sample[1][1]);
+ tilt(20);tilt(170);await wait(450);assert.equal(opened.length,1);
+ click('scan');await wait(40);assert.equal(opened.length,1);
+ tilt(10);tilt(170);tilt(0);await wait(450);assert.equal(opened.length,1);
+ find('#djButtons a').click();tilt(0);tilt(175);await wait(460);assert.equal(opened.length,2);
+ assert.equal(new URL(opened[1]).searchParams.get('text'),sample[1][1]);
  click('home');click('dj');click('settings');assert.equal(find('#djService').value,'Deezer');
- find('#djService').value='YouTube';change(find('#djService'));find('#djAuto').click();click('close');
+ find('#djService').value='YouTube';change(find('#djService'));find('#djTrigger').value='tap';change(find('#djTrigger'));click('close');
  click('scan');await wait(40);assert.equal(opened.length,2);assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),sample[2][1]);
- click('settings');find('#djAuto').click();find('#djService').value='Spotify';change(find('#djService'));click('close');
+ click('settings');find('#djTrigger').value='scan';change(find('#djTrigger'));click('close');
+ click('scan');await wait(40);assert.equal(opened.length,3);opened.pop();
+ click('settings');find('#djService').value='Spotify';change(find('#djService'));click('close');
  const noSpotify=b.find(s=>!s.sp);
  api.djResult(api.decodeCard(api.urls(noSpotify)[0][1]),true);assert.equal(opened.length,2);
  assert.equal(new URL(find('#djButtons a').href).searchParams.get('text'),api.urls(noSpotify)[0][1]);
@@ -85,7 +96,10 @@ async function checkDJ(){
  let release;const prev=stopped;w.navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>release=resolve);
  click('scan');click('home');release(media);await wait(15);assert.equal(stopped,prev+1);assert(!find('#lens'));
  d.removeEventListener('click',record);
- console.log('DJ camera simulation and real QR image decoding, preferred service, fallback, timer, shortcuts, denied permission and cleanup OK')
+ click('dj');click('settings');find('#djTrigger').value='flip';change(find('#djTrigger'));find('#djService').value='YouTube Music';change(find('#djService'));click('close');
+ api.djResult(api.decodeCard(url),true);await wait(10);
+ tilt(10);tilt(170);click('home');await wait(460);assert.equal(opened.length,2);
+ console.log('DJ camera simulation and real QR image decoding, preferred service, fallback, flip/scan/tap, shortcuts, denied permission and cleanup OK')
 }
 
 const subtest=async (ua,standalone,hash,keys=[])=>{
@@ -204,8 +218,30 @@ async function autoChecks(){
  click('score');click('end');click('home');d.removeEventListener('click',capture);
  console.log('Auto flip OK: service, single prompt, default on, gesture once per card, QR, shortcut, resume, background, denial and retry')
 }
+async function androidChecks(){
+ for(const native of [false,true]){
+  const win=new JSDOM(read('index.html'),{url:(native?'https://appassets.androidplatform.net/':'https://icazevedo-private.github.io/gira-disco/')+'#dj',runScripts:'outside-only'}).window;
+  Object.defineProperty(win.navigator,'userAgent',{value:'Android'});win.isSecureContext=true;
+  Object.defineProperty(win.document,'hidden',{configurable:true,value:false});
+  win.DeviceOrientationEvent=class{};win.indexedDB=indexedDB;win.scrollTo=()=>{};
+  const d=win.document, opened=[];
+  d.addEventListener('click',e=>{if(e.target.closest('a')){e.preventDefault();opened.push(e.target.closest('a').href)}});
+  win.eval(['songs.js','qr.js','jsQR.js','app.js'].map(read).join('\n;\n')+';window.card=url=>djResult(decodeCard(url),true);');
+  assert.equal(!!d.querySelector('a[download]'),!native);
+  const u=api.urls(b[80],.42)[0][1];
+  const tilt=beta=>win.dispatchEvent(Object.assign(new win.Event(native?'giraface':'deviceorientation'),{beta,gamma:0}));
+  win.card(u);await wait(5);tilt(10);tilt(174);await wait(455);
+  assert.equal(opened.length,1);
+  assert.equal(opened[0],native?u:u.replace('https:', 'intent:')+'#Intent;scheme=https;package=com.google.android.apps.youtube.music;end');
+  win.localStorage.setItem('gira.djAndroid','"link"');
+  win.card(u);await wait(5);tilt(10);tilt(174);await wait(455);assert.equal(opened[1],u);
+  win.card(u);await wait(5);tilt(10);tilt(174);Object.defineProperty(d,'hidden',{value:true});d.dispatchEvent(new win.Event('visibilitychange'));await wait(455);
+  assert.equal(opened.length,2);win.close();
+ }
+ console.log('DJ Android web intent, HTTPS and native handoff, original timestamp and background cancellation OK');
+}
 async function main(){
- await wait(50);await checkSetup();await autoChecks();await checkDJ();click('settings');click('num:2');click('target:3');click('close');click('new');let g=api.game();
+ await wait(50);await checkSetup();await autoChecks();await checkDJ();await androidChecks();click('settings');click('num:2');click('target:3');click('close');click('new');let g=api.game();
  assert.equal(new Set(g.deck.concat(g.card,g.lines.flat())).size,323);
  const primary=()=>w.document.querySelector('.media a.primary').href;
  const first=primary();assert(new URL(first).searchParams.get('text').includes('music.youtube.com/watch?v='));assert(new URL(first).searchParams.get('text').includes('&t='));
@@ -216,7 +252,12 @@ async function main(){
  assert.equal(new URL(primary()).searchParams.get('text'),before);
  assert.equal(primary(),first);
  click('qr');assert(w.document.querySelector('#code svg'));assert.equal(w.document.querySelector('dialog a').href,before);
- click('service:1');assert(w.document.querySelector('dialog a').href.includes('deezer.com/track/'));click('clock');assert.equal(w.document.querySelector('[data-go=clock]').textContent,'15 s');assert(w.document.querySelector('[data-go="clock"]').disabled);click('close');click('settings');assert(w.document.querySelector('dialog a'));click('close');click('skip');assert.equal(g.deck.length,319);
+ click('service:1');assert(w.document.querySelector('dialog a').href.includes('deezer.com/track/'));click('pinQR');
+ const firstQR=w.document.querySelector('#roundOutput svg').outerHTML;
+ assert(!w.document.querySelector('.media a'));assert(!w.document.querySelector('.listening'));
+ click('skip');assert.equal(g.deck.length,319);assert.notEqual(w.document.querySelector('#roundOutput svg').outerHTML,firstQR);
+ click('slot:0');click('settings');assert(w.document.querySelector('#tableDJ').checked);w.document.querySelector('#tableDJ').click();click('close');
+ assert.equal(api.chosen(),0);assert(primary().startsWith('shortcuts:'));
  click('home');click('resume');assert(!w.document.querySelector('.answer'));
  let loops=0;
  while(!g.done&&loops++<10){

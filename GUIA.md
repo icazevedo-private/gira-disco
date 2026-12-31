@@ -14,7 +14,7 @@ Cada iPhone precisa dessa configuração. O código exibido pelo atalho sem entr
 
 Com o link da faixa, o atalho assinado via Shortcuty abre o player, aguarda 30 segundos, envia **Pausar** à mídia ativa e chama `webapp://icazevedo-private.github.io/gira-disco/`. Permissões, anúncios e carregamento podem encurtar o trecho ouvido. Se o iOS não retornar sozinho, use o ícone na Tela de Início. Mesmo se o processo for recarregado em até cinco minutos, o jogo tenta restaurar a carta ou a leitura do DJ sem iniciar a música de novo.
 
-Em outros aparelhos, a pausa em apps externos é manual. O jogo pode abrir sem internet após o primeiro carregamento completo. O streaming e a instalação do atalho precisam de conexão.
+No navegador Android, a pausa em apps externos é manual. O app de teste do DJ para Android tem uma pausa experimental de 30 segundos. O jogo pode abrir sem internet após o primeiro carregamento completo. O streaming e a instalação do atalho precisam de conexão.
 
 ## Configurações
 
@@ -29,7 +29,7 @@ Use a engrenagem no cabeçalho para mudar o player ou o gesto a qualquer momento
 Cada carta recebe um início aleatório, mantido ao retomar. O jogo tenta abrir a faixa uma vez por carta. Para repetir, toque no botão do player. Se faltar um link para o serviço escolhido, a carta mostra a alternativa disponível. A preferência do modo DJ é independente.
 
 - O ponto sorteado vale para YouTube Music e YouTube. Os links do acervo abrem as faixas desde o começo.
-- **QR do DJ** permite que outra pessoa use a câmera comum de um segundo celular. O DJ inicia a música e mantém a tela do player fora da vista dos jogadores. Toque em **Marcar 15 s** na tela do QR quando o áudio começar. O jogo dá um aviso para o DJ pausar. Mantenha o jogo visível durante a contagem.
+- **QR do DJ** mostra o código para o segundo celular. Toque em **Mostrar QR em todas as cartas** para deixar o celular da partida só com o jogo. Desmarque essa opção na engrenagem para voltar a tocar nele.
 - **Acervo → Vincular áudios** permite escolher arquivos locais identificados por artista e música. Confira as associações antes de salvar. Para selecionar um arquivo por vez, abra a carta no acervo. Para usar os arquivos em uma nova partida, selecione o baralho **Meus áudios**. Vire a tela para baixo ou toque em **Ouvir agora**. O jogo toca 15 segundos do arquivo ou o conteúdo disponível se ele for mais curto.
 
 ## Acervo e datas
@@ -48,10 +48,26 @@ O site é estático e não exige compilação. Use Node 24, execute `npm install
 
 Atribuições das fontes e do gerador de QR em [licenses.txt](licenses.txt).
 
-## Modo DJ
+## Modo DJ com dois celulares
 
-No celular que toca a música, abra **Modo DJ** no Gira Disco. Se quiser mudar o serviço, toque na engrenagem e escolha **Player do DJ**. Toque em **Abrir câmera**. Aponte para o **QR do DJ** da partida no outro aparelho. Os quadros da câmera e as fotos são processados no navegador, sem envio para um servidor. O leitor usa jsQR, com licença em licenses.txt.
+1. No celular da partida, toque em **QR do DJ → Mostrar QR em todas as cartas**. O código muda a cada carta. Virar esse celular não inicia a música.
+2. No segundo celular, abra **Modo DJ → Abrir câmera** e permita a câmera e o movimento. Leia o código da partida com a tela voltada para você.
+3. Quando a carta for reconhecida, vire o celular do DJ com a tela para baixo por cerca de meio segundo. O gesto dispara uma única tentativa. Se o app não abrir, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**.
+4. Na engrenagem, escolha o player do DJ. Você também pode abrir a faixa assim que o QR for lido ou somente ao tocar no botão. Se o serviço escolhido não estiver disponível ou o link estiver fora do catálogo, só há abertura manual.
 
-O leitor tenta abrir o serviço preferido quando reconhece uma gravação do catálogo. Se o navegador exigir um toque, use o botão da faixa. Ao voltar, toque em **Ler próxima carta**. Desmarque a abertura automática para sempre revisar primeiro. Links fora do catálogo exigem abertura manual. O leitor foi projetado para os códigos do Gira Disco.
+O leitor processa a câmera e as fotos no próprio aparelho. O código padrão transmite o ponto sorteado para YouTube Music e YouTube. Deezer, Spotify e Apple Music recebem links sem tempo. O QR avulso também oferece a opção de escolher o link para a câmera comum.
 
-O ponto sorteado é preservado entre os links de YouTube Music e YouTube. Mantenha o QR padrão para transmitir o tempo. Deezer, Spotify e Apple Music usam links de faixa sem tempo. Se faltar o serviço preferido, escolha outro serviço ou abra a alternativa sugerida.
+### Teste no Android
+
+- **[Navegador](https://icazevedo-private.github.io/gira-disco/#dj)**. Na engrenagem, compare **Abrir app pelo Android** (intent para o pacote do player) e **Usar link do player** (HTTPS). O navegador pode exigir um toque mesmo com o gesto. A pausa é manual.
+- **[Gira Disco DJ para Android 8 ou superior](android/Gira-Disco-DJ.apk)**. É um APK experimental assinado para testes, instalado fora da loja só no celular do DJ. Abra o app e permita câmera e notificações. Deixe o player preferido instalado e conectado. O DJ usa o acelerômetro para reconhecer a virada e pede ao Android que abra o link no player. Se o serviço exigir, toque em Play.
+
+Para testar a pausa, pare outras mídias antes de começar. O app aguarda até 15 segundos pelo início de áudio. Depois de detectar reprodução, aguarda 30 segundos e envia **Pausar** à mídia ativa do Android. Anúncios também contam. Se a reprodução parar antes, o teste termina. A notificação permite cancelar a pausa. Evite iniciar outro áudio no intervalo, pois o comando pode atingir outro app. O player pode ignorar o comando. Use **Voltar** para ler a próxima carta.
+
+Para comparar, use a mesma carta e confira se o app abriu, se começou a tocar sem toque, se preservou o tempo do YouTube e se pausou. Registre modelo do celular, versão do Android e player. Nenhum resultado é enviado automaticamente.
+
+O APK usa os arquivos locais do jogo e não solicita acesso à internet, microfone, notificações de outros apps ou acessibilidade. A câmera só é usada durante a leitura. O serviço temporário mantém o processamento ativo enquanto acompanha o trecho. A reprodução depende do app de música.
+
+### Compilar o DJ
+
+Use JDK 17 ou 21, Android SDK Platform 35, Build Tools 35.0.0, Node, OpenSSL e zip. Com `ANDROID_HOME` configurado, rode `bash android/build.sh`. O script testa o tempo e os links do catálogo antes de gerar o APK. Por padrão, a assinatura de teste é temporária. Para reutilizar uma chave própria, configure `DJ_KEYSTORE` e `DJ_PASS` no ambiente. Não inclua chaves nem senhas no repositório.
