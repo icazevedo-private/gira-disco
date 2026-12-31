@@ -7,6 +7,9 @@ w.indexedDB=indexedDB;w.matchMedia=()=>({matches:true});w.scrollTo=()=>{};
 w.HTMLElement.prototype.scrollIntoView=()=>{};
 w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
 w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'))};
+w.localStorage.setItem('gira.chipMode',JSON.stringify('off'));
+const saved={mode:'play',deck:['b3','b4'],card:'b2',lines:[['b0'],['b1']],seed:.42,turn:1,target:10,guess:0};
+w.localStorage.setItem('gira.game',JSON.stringify(saved));
 w.eval(['songs.js','qr.js','app.js'].map(file).join('\n;\n')+
  ';window.test={get,base,current:()=>game,load:g=>{game=g;chosen=null;round()},reset:()=>{game=null;home()}}');
 const api=w.test,selector=a=>'[data-go="'+a+'"]',control=a=>(el('dialog[open]')||d).querySelector(selector(a));
@@ -27,6 +30,13 @@ function mode(value){
 function copies(g){return g.lines.flat().filter(id=>id===g.card).length}
 function sorted(g){for(const line of g.lines)for(let i=1;i<line.length;i++)assert(api.get(line[i-1]).year<=api.get(line[i]).year)}
 function bet(team,slot){click('challenge');click('challenger:'+team);click('stake:'+team+':'+slot)}
+click('resume');click('settings');
+assert.deepEqual(Array.from(el('#chipMode').options,o=>o.textContent),['Na mesa','No app']);
+assert.equal(el('#chipMode').value,'table');assert.equal(el('#chipLabel').textContent,'Na mesa');
+assert.equal(JSON.parse(w.localStorage.getItem('gira.chipMode')),'table');
+const resumed=JSON.parse(w.localStorage.getItem('gira.game'));
+for(const key in saved)assert.deepEqual(resumed[key],saved[key]);
+click('close');assert(control('chips'));assert(control('challenge'));
 let g=fixture();
 click('chips');click('judge');assert(g.reveal);assert.equal(copies(g),0);
 for(const team of [1,0,2,2,-1,1]){
@@ -72,7 +82,6 @@ assert.doesNotMatch(control('next').textContent,/resultado/i);click('next');asse
 g=fixture({target:3,lines:[[early,late],[old,newer]],tokens:[0,3]});click('chips');click('buy');click('purchase:1');
 assert.equal(g.tokens[1],0);assert(g.done);click('close');assert.match(el('.finish h2').textContent,/Equipe 2 venceu/);
 g=fixture({extra:{deck:[]}});disabled('skip');click('chips');disabled('buy');click('close');
-mode('off');g=fixture();assert(!control('chips'));click('slot:1');assert(!control('challenge'));click('reveal');assert(!control('assign'));
 mode('table');g=fixture({lines:[[early]]});click('slot:1');assert(!control('challenge'));click('reveal');click('assign');click('give:-1');assert.equal(copies(g),0);
 api.reset();click('cards');assert(!control('chips'));click('reveal');assert(!control('assign'));
 console.log('Fichas: manual rulings, purchases, steals, ties, persistence, bonus, limits, victory, solo and cards OK');

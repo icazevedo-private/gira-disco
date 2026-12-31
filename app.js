@@ -39,7 +39,9 @@ const catalog=SONGS.map(([year,title,artist,dz,album,sp,am,isrc,yt,seconds,ytAlb
 const isDVD=s=>s.dz===1243010562;
 const base=catalog.filter(s=>!isDVD(s)), original=catalog.slice(0,323);
 let custom=read('personal',[]), game=read('game',null), screen, chosen, query='', tab='all', files=new Set();
+const chipModes={table:'Na mesa',app:'No app'};
 let chipMode=read('chipMode','table'),refreshMode=false;
+if(!Object.hasOwn(chipModes,chipMode)){chipMode='table';save('chipMode',chipMode)}
 let {num=game?.lines.length||2,target=game?.target||10,source=game?.source||'all',period=game?.period||''}=read('rules',{});
 const all=()=>catalog.concat(custom), get=id=>all().find(s=>s.id===id);
 const CLIP=15, SHORTCUT_SECONDS=30;
@@ -471,7 +473,7 @@ function start(mode){
  draw();
 }
 const name=i=>game.lines.length===1?'Você':'Equipe '+(i+1);
-const usesChips=()=>game.mode==='play'&&chipMode!=='off';
+const usesChips=()=>game.mode==='play';
 const tracked=()=>usesChips()&&chipMode==='app';
 const won=()=>game.lines.some(line=>line.length>=game.target);
 const owner=()=>game.lines.findIndex(line=>line.includes(game.card));
@@ -479,17 +481,15 @@ const canPay=(team,n)=>!tracked()||game.tokens[team]>=n;
 const balance=i=>tracked()?'<span class="balance">'+icon('coin')+game.tokens[i]+'<span class="srOnly"> fichas</span></span>':'';
 const chipNotes={
  table:'Vocês controlam as fichas físicas. O jogo organiza as cartas e a mesa pode decidir quem fica com cada uma.',
- app:'Cada equipe começa com 2 fichas e pode guardar até 5. O jogo desconta os gastos. Confirme os acertos de música e artista.',
- off:'Joguem só com a linha do tempo, sem apostas nem contagem de fichas.'
+ app:'Cada equipe começa com 2 fichas e pode guardar até 5. O jogo desconta os gastos. Confirme os acertos de música e artista.'
 };
 function chipSettings(){
  const locked=game&&!game.done&&!game.reveal&&game.bets?.length;
- return '<details><summary>Fichas <span id="chipLabel">'+chipLabel()+'</span></summary>'+
+ return '<details><summary>Fichas <span id="chipLabel">'+chipModes[chipMode]+'</span></summary>'+
  '<label for="chipMode">Controle das fichas</label><select id="chipMode" '+(locked?'disabled':'')+'>'+
- [['table','Na mesa'],['app','No app'],['off','Sem fichas']].map(([id,t])=>'<option value="'+id+'" '+(chipMode===id?'selected':'')+'>'+t+'</option>').join('')+
+ Object.entries(chipModes).map(([id,t])=>'<option value="'+id+'" '+(chipMode===id?'selected':'')+'>'+t+'</option>').join('')+
  '</select><p id="chipNote">'+chipNotes[chipMode]+'</p>'+(locked?'<small>Resolva ou retire as apostas para mudar o controle.</small>':'')+'</details>';
 }
-function chipLabel(){return {table:'Na mesa',app:'No app',off:'Sem fichas'}[chipMode]}
 function draw(){
  if(!game.deck.length){finish();return}
  Object.assign(game,{card:game.deck.pop(),seed:roll(),flipDone:false,reveal:false,hit:false,guess:null,bets:[],bonus:false,spentBonus:false,manual:false,override:false,nextTeam:null});
@@ -889,10 +889,10 @@ document.addEventListener('change',async e=>{
  if(el.id==='nextTeam'&&chipMode==='table'&&game?.lines[+el.value]){
   game.nextTeam=+el.value;save('game',game);
  }
- if(el.id==='chipMode'&&Object.hasOwn(chipNotes,el.value)){
+ if(el.id==='chipMode'&&Object.hasOwn(chipModes,el.value)){
   chipMode=el.value;save('chipMode',chipMode);
   if(game&&!game.done){game.nextTeam=null;save('game',game)}
-  $('#chipLabel').textContent=chipLabel();
+  $('#chipLabel').textContent=chipModes[chipMode];
   $('#chipNote').textContent=chipNotes[chipMode];
   refreshMode=screen==='round'&&game.mode==='play';
  }

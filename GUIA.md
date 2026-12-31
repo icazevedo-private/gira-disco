@@ -28,7 +28,8 @@ Na engrenagem, abra **Fichas**. A configuração fica salva e vale para a partid
 
 - **Na mesa** é o padrão. Vocês distribuem e recolhem as fichas físicas. O jogo aceita as decisões do grupo sem verificar saldos.
 - **No app** registra gastos e ganhos. Cada equipe começa com 2 fichas e pode acumular até 5. Ao trocar para o controle físico, a contagem digital fica guardada. Movimentos feitos fora do app não alteram esse saldo.
-- **Sem fichas** mantém a partida simples. Para controlar inclusive o placar e as linhas do tempo fora do aplicativo, use **Só cartas** na tela inicial.
+
+Para controlar inclusive o placar e as linhas do tempo fora do aplicativo, use **Só cartas** na tela inicial.
 
 ### Quando o grupo decide
 
